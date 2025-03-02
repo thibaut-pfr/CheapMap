@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-import 'navigation_drawer.dart';
 
 class SecondPage extends StatefulWidget {
   const SecondPage({super.key});
@@ -10,7 +9,7 @@ class SecondPage extends StatefulWidget {
 }
 
 class _SecondPageState extends State<SecondPage> {
-  static const String mapboxAccessToken = 'TOKEN';
+  static const String mapboxAccessToken = 'pk.eyJ1IjoiZ3JvdXBlMTQiLCJhIjoiY203a2l1eWtwMDE1ejJrcjFoYTE1cHpkaCJ9.0-pcBMgJT0098Y3RsH631Q';
   
   MapboxMap? mapboxMap;
 
@@ -19,8 +18,6 @@ class _SecondPageState extends State<SecondPage> {
     MapboxOptions.setAccessToken(mapboxAccessToken);
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Second Page")),
-      drawer: const NavigationDrawers(),
       body: MapWidget(
         onMapCreated: _onMapCreated, // Initialize the map and set gesture settings
       ),
@@ -32,15 +29,15 @@ class _SecondPageState extends State<SecondPage> {
       mapboxMap = map;
     });
 
-    // Set initial camera position
+    // Centrer correctement la carte sur LLN
     mapboxMap?.setCamera(CameraOptions(
-      center: Point(coordinates: Position(50.6666, 4.6118)),
-      zoom: 2,
+      center: Point(coordinates: Position(4.6118, 50.6666)), // Longitude, Latitude
+      zoom: 14, // Zoom plus proche
       bearing: 0,
       pitch: 0,
     ));
 
-    // Apply gesture settings
+    // Appliquer les paramètres de gestes
     mapboxMap?.gestures.updateSettings(GesturesSettings(
       scrollEnabled: true,
       pinchToZoomEnabled: true,
@@ -49,7 +46,7 @@ class _SecondPageState extends State<SecondPage> {
       doubleTapToZoomInEnabled: true,
       doubleTouchToZoomOutEnabled: false,
       quickZoomEnabled: true,
-
     ));
   }
+
 }
