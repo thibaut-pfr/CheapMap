@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "173145410214",
+    "project_id": "projet4-ded01",
+    "storage_bucket": "projet4-ded01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:173145410214:android:f07159069051af244c8267",
+        "android_client_info": {
+          "package_name": "com.example.cheap_map"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfaBJYYGQ1XTexpNbYA6YxCRJ4VQcenTs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

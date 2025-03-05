@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'home_page.dart';
-import 'map.dart';
-import 'third_page.dart';
+import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une classe "MapPage"
+import 'third_page.dart'; // Connexion
+import 'register_file.dart'; // Inscription
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // Initialisation avant Firebase
+  await Firebase.initializeApp(); // 🔥 Initialisation Firebase
   runApp(const MyApp());
 }
 
@@ -18,7 +22,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
       ),
-      home: const MainScreen(), // Replace initialRoute
+      home: const MainScreen(), // Page principale
     );
   }
 }
@@ -31,30 +35,30 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0; // Index for tracking selected tab
+  int _selectedIndex = 0; // Index de la tab sélectionnée
 
-  // Pages corresponding to each tab
+  // 🔥 Assurez-vous que ces classes existent bien dans leurs fichiers respectifs
   final List<Widget> _pages = [
-    const HomePage(),
-    const SecondPage(),
-    const ThirdPage(),
+    const HomePage(),  // Accueil
+    const SecondPage(),   // Carte
+    const ThirdPage(), // Connexion (Login)
   ];
 
   void _onItemTapped(int index) {
     setState(() {
-      _selectedIndex = index; // Update selected index
+      _selectedIndex = index; // Mise à jour de l'index sélectionné
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex], // Display the selected page
+      body: _pages[_selectedIndex], // Affichage de la page active
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedItemColor: Colors.pink, // Active icon color
-        unselectedItemColor: Colors.grey, // Inactive icon color
+        selectedItemColor: Colors.pink, // Couleur sélectionnée
+        unselectedItemColor: Colors.grey, // Couleur non sélectionnée
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
@@ -65,7 +69,7 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Map',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.panorama_vertical_select_rounded),
+            icon: Icon(Icons.login),
             label: 'Login',
           ),
         ],
