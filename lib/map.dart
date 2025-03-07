@@ -71,7 +71,7 @@ class _SecondPageState extends State<SecondPage> {
         textField: "Dude", // Nom affiché
         textSize: 14, // Taille du texte en grand
         iconSize: 1.0, // Taille de l'icône
-        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
         textColor: Colors.black.value, // Texte en noir
       ));
     }
@@ -90,7 +90,7 @@ class _SecondPageState extends State<SecondPage> {
         textField: "Good News", // Nom affiché
         textSize: 14, // Taille du texte en grand
         iconSize: 1.0, // Taille de l'icône
-        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
         textColor: Colors.black.value, // Texte en noir
       ));
     }
@@ -109,7 +109,7 @@ class _SecondPageState extends State<SecondPage> {
         textField: "Beer Bar", // Nom affiché
         textSize: 14, // Taille du texte en grand
         iconSize: 1.0, // Taille de l'icône
-        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
         textColor: Colors.black.value, // Texte en noir
       ));
     }
