@@ -10,8 +10,9 @@ class SecondPage extends StatefulWidget {
 
 class _SecondPageState extends State<SecondPage> {
   static const String mapboxAccessToken = 'pk.eyJ1IjoiZ3JvdXBlMTQiLCJhIjoiY203a2l1eWtwMDE1ejJrcjFoYTE1cHpkaCJ9.0-pcBMgJT0098Y3RsH631Q';
-  
+
   MapboxMap? mapboxMap;
+  PointAnnotationManager? pointAnnotationManager;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +20,7 @@ class _SecondPageState extends State<SecondPage> {
 
     return Scaffold(
       body: MapWidget(
-        onMapCreated: _onMapCreated, // Initialize the map and set gesture settings
+        onMapCreated: _onMapCreated, // Initialisation de la carte
       ),
     );
   }
@@ -29,15 +30,16 @@ class _SecondPageState extends State<SecondPage> {
       mapboxMap = map;
     });
 
-    // Centrer correctement la carte sur LLN
+
+    // Centrer la carte sur LLN (Louvain-la-Neuve)
     mapboxMap?.setCamera(CameraOptions(
-      center: Point(coordinates: Position(4.6118, 50.6666)), // Longitude, Latitude
-      zoom: 14, // Zoom plus proche
+      center: Point(coordinates: Position(4.6118, 50.6666)), // Longitude, Latitude pour LLN
+      zoom: 14, // Zoom ajusté pour bien voir la zone
       bearing: 0,
       pitch: 0,
     ));
 
-    // Appliquer les paramètres de gestes
+    // Activer les gestes
     mapboxMap?.gestures.updateSettings(GesturesSettings(
       scrollEnabled: true,
       pinchToZoomEnabled: true,
@@ -47,6 +49,69 @@ class _SecondPageState extends State<SecondPage> {
       doubleTouchToZoomOutEnabled: false,
       quickZoomEnabled: true,
     ));
+
+    // Ajouter le marqueur du Dude Bar à sa vraie position
+    _addDudeMarker();
+    // Ajouter le marqueur du Good News à sa vraie position
+    _addGoodNewsMarker();
+    // Ajouter le marqueur du Beer Bar à sa vraie position
+    _addBeerbarMarker();
   }
 
+  Future<void> _addDudeMarker() async {
+    // Récupérer le gestionnaire d'annotations
+    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
+
+    if (annotationManager != null) {
+      pointAnnotationManager = annotationManager;
+
+      // Ajouter un marqueur avec le nom en grand à la vraie position
+      await annotationManager.create(PointAnnotationOptions(
+        geometry: Point(coordinates: Position(4.619127, 50.667955)), // Coordonnées réelles du Dude Bar
+        textField: "Dude", // Nom affiché
+        textSize: 14, // Taille du texte en grand
+        iconSize: 1.0, // Taille de l'icône
+        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        textColor: Colors.black.value, // Texte en noir
+      ));
+    }
+  }
+
+  Future<void> _addGoodNewsMarker() async {
+    // Récupérer le gestionnaire d'annotations
+    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
+
+    if (annotationManager != null) {
+      pointAnnotationManager = annotationManager;
+
+      // Ajouter un marqueur avec le nom en grand à la vraie position pour Good News
+      await annotationManager.create(PointAnnotationOptions(
+        geometry: Point(coordinates: Position(4.617824, 50.668206)), // Coordonnées réelles de Good News
+        textField: "Good News", // Nom affiché
+        textSize: 14, // Taille du texte en grand
+        iconSize: 1.0, // Taille de l'icône
+        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        textColor: Colors.black.value, // Texte en noir
+      ));
+    }
+  }
+
+  Future<void> _addBeerbarMarker() async {
+    // Récupérer le gestionnaire d'annotations
+    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
+
+    if (annotationManager != null) {
+      pointAnnotationManager = annotationManager;
+
+      // Ajouter un marqueur avec le nom en grand à la vraie position pour Beer Bar
+      await annotationManager.create(PointAnnotationOptions(
+        geometry: Point(coordinates: Position(4.613844, 50.669159)), // Coordonnées réelles du Beer Bar
+        textField: "Beer Bar", // Nom affiché
+        textSize: 14, // Taille du texte en grand
+        iconSize: 1.0, // Taille de l'icône
+        iconImage: "assets/image/pin_rouge.png", // Icône personnalisée
+        textColor: Colors.black.value, // Texte en noir
+      ));
+    }
+  }
 }

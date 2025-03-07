@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'home_page.dart';
 import 'map.dart';
 import 'third_page.dart';
+import 'meilleurs_plans_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -18,7 +19,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
       ),
-      home: const MainScreen(), // Replace initialRoute
+      home: const MainScreen(), // Home page screen
     );
   }
 }
@@ -38,6 +39,7 @@ class _MainScreenState extends State<MainScreen> {
     const HomePage(),
     const SecondPage(),
     const ThirdPage(),
+    const MeilleursPlansPage(),
   ];
 
   void _onItemTapped(int index) {
@@ -67,6 +69,10 @@ class _MainScreenState extends State<MainScreen> {
           BottomNavigationBarItem(
             icon: Icon(Icons.panorama_vertical_select_rounded),
             label: 'Login',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.local_offer), // Icon for "Meilleurs Plans"
+            label: 'Meilleurs Plans',
           ),
         ],
       ),
