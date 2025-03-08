@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
 class SecondPage extends StatefulWidget {
   const SecondPage({super.key});
 
@@ -60,8 +61,10 @@ class _SecondPageState extends State<SecondPage> {
 
   Future<void> _addDudeMarker() async {
     // Récupérer le gestionnaire d'annotations
-    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
+    final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
+     final Uint8List image= bytes.buffer.asUint8List();
 
+    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
     if (annotationManager != null) {
       pointAnnotationManager = annotationManager;
 
@@ -70,14 +73,19 @@ class _SecondPageState extends State<SecondPage> {
         geometry: Point(coordinates: Position(4.619127, 50.667955)), // Coordonnées réelles du Dude Bar
         textField: "Dude", // Nom affiché
         textSize: 14, // Taille du texte en grand
-        iconSize: 1.0, // Taille de l'icône
-        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
-        textColor: Colors.black.value, // Texte en noir
+        iconSize: 5.0, // Taille de l'icône
+        image: image,
+        textColor: Colors.black.toARGB32(), // Texte en noir
       ));
     }
   }
 
   Future<void> _addGoodNewsMarker() async {
+
+
+    final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
+     final Uint8List image= bytes.buffer.asUint8List();
+
     // Récupérer le gestionnaire d'annotations
     var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
 
@@ -89,15 +97,21 @@ class _SecondPageState extends State<SecondPage> {
         geometry: Point(coordinates: Position(4.617824, 50.668206)), // Coordonnées réelles de Good News
         textField: "Good News", // Nom affiché
         textSize: 14, // Taille du texte en grand
-        iconSize: 1.0, // Taille de l'icône
-        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
-        textColor: Colors.black.value, // Texte en noir
+        iconSize: 5.0, // Taille de l'icône
+        image: image,
+        textColor: Colors.black.toARGB32(), // Texte en noir
       ));
     }
   }
 
   Future<void> _addBeerbarMarker() async {
+
+        final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
+     final Uint8List image= bytes.buffer.asUint8List();
+
     // Récupérer le gestionnaire d'annotations
+
+
     var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
 
     if (annotationManager != null) {
@@ -108,9 +122,9 @@ class _SecondPageState extends State<SecondPage> {
         geometry: Point(coordinates: Position(4.613844, 50.669159)), // Coordonnées réelles du Beer Bar
         textField: "Beer Bar", // Nom affiché
         textSize: 14, // Taille du texte en grand
-        iconSize: 1.0, // Taille de l'icône
-        iconImage: 'assets/image/pin_rouge.png', // Icône personnalisée
-        textColor: Colors.black.value, // Texte en noir
+        iconSize: 5.0, // Taille de l'icône
+        image: image,
+        textColor: Colors.black.toARGB32(), // Texte en noir
       ));
     }
   }
