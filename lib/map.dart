@@ -9,6 +9,24 @@ class SecondPage extends StatefulWidget {
   State<SecondPage> createState() => _SecondPageState();
 }
 
+
+class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
+  final BuildContext context;
+  MyPointAnnotationClickListener(this.context);
+  @override
+  bool onPointAnnotationClick(PointAnnotation annotation) {
+    
+    final markerName = annotation.textField ?? "Unknown";
+    print("Marker clicked: $markerName");
+    
+   
+        ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Clicked on $markerName"))
+      );
+    return true;
+  }
+}
+
 class _SecondPageState extends State<SecondPage> {
   static const String mapboxAccessToken = 'pk.eyJ1IjoiZ3JvdXBlMTQiLCJhIjoiY203a2l1eWtwMDE1ejJrcjFoYTE1cHpkaCJ9.0-pcBMgJT0098Y3RsH631Q';
 
@@ -67,7 +85,7 @@ class _SecondPageState extends State<SecondPage> {
     var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
     if (annotationManager != null) {
       pointAnnotationManager = annotationManager;
-
+      pointAnnotationManager?.addOnPointAnnotationClickListener(MyPointAnnotationClickListener(context));
       // Ajouter un marqueur avec le nom en grand à la vraie position
       await annotationManager.create(PointAnnotationOptions(
         geometry: Point(coordinates: Position(4.619127, 50.667955)), // Coordonnées réelles du Dude Bar
