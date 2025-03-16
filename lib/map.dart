@@ -17,13 +17,56 @@ class MarkerInfo{
 class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   final BuildContext context;
   MyPointAnnotationClickListener(this.context);
+  
+  // Map of marker names to descriptions
+  final Map<String, String> markerDescriptions = {
+    "Dude": "Popular student bar with a variety of drinks and a lively atmosphere. Open until 2am on weekends.",
+    "Good News": "Relaxed café-bar with a good selection of beers and a laid-back environment. Offers food options too.",
+    "Beer Bar": "Specialty craft beer bar with over 50 Belgian beers. Great for beer enthusiasts.",
+  };
+  
   @override
   bool onPointAnnotationClick(PointAnnotation annotation) {
-    
     final markerName = annotation.textField ?? "Unknown";
-        ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Clicked on $markerName"))
-      );
+    final description = markerDescriptions[markerName] ?? "No information available.";
+    
+    // Show a dialog instead of a snackbar
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(markerName),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(description),
+              const SizedBox(height: 16),
+              const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+              },
+              child: const Text("Close"),
+            ),
+            TextButton(
+              onPressed: () {
+                // Add additional action here, e.g., navigation directions
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text("Directions to $markerName")),
+                );
+              },
+              child: const Text("Get Directions"),
+            ),
+          ],
+        );
+      },
+    );
+    
     return true;
   }
 }
