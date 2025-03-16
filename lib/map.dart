@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 class SecondPage extends StatefulWidget {
   const SecondPage({super.key});
@@ -8,7 +7,12 @@ class SecondPage extends StatefulWidget {
   @override
   State<SecondPage> createState() => _SecondPageState();
 }
-
+class MarkerInfo{
+  final double longitude;
+  final double latitude;
+  final String name;
+  const MarkerInfo(this.longitude,this.latitude,this.name);
+}
 
 class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   final BuildContext context;
@@ -17,9 +21,6 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   bool onPointAnnotationClick(PointAnnotation annotation) {
     
     final markerName = annotation.textField ?? "Unknown";
-    print("Marker clicked: $markerName");
-    
-   
         ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Clicked on $markerName"))
       );
@@ -44,7 +45,7 @@ class _SecondPageState extends State<SecondPage> {
     );
   }
 
-  void _onMapCreated(MapboxMap map) {
+  void _onMapCreated(MapboxMap map)  async{
     setState(() {
       mapboxMap = map;
     });
@@ -68,82 +69,30 @@ class _SecondPageState extends State<SecondPage> {
       doubleTouchToZoomOutEnabled: false,
       quickZoomEnabled: true,
     ));
-
-    // Ajouter le marqueur du Dude Bar à sa vraie position
-    _addDudeMarker();
-    // Ajouter le marqueur du Good News à sa vraie position
-    _addGoodNewsMarker();
-    // Ajouter le marqueur du Beer Bar à sa vraie position
-    _addBeerbarMarker();
-  }
-
-  Future<void> _addDudeMarker() async {
-    // Récupérer le gestionnaire d'annotations
-    final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
-     final Uint8List image= bytes.buffer.asUint8List();
-
     var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
     if (annotationManager != null) {
       pointAnnotationManager = annotationManager;
       pointAnnotationManager?.addOnPointAnnotationClickListener(MyPointAnnotationClickListener(context));
-      // Ajouter un marqueur avec le nom en grand à la vraie position
-      await annotationManager.create(PointAnnotationOptions(
-        geometry: Point(coordinates: Position(4.619127, 50.667955)), // Coordonnées réelles du Dude Bar
-        textField: "Dude", // Nom affiché
-        textSize: 14, // Taille du texte en grand
-        iconSize: 5.0, // Taille de l'icône
-        image: image,
-        textColor: Colors.black.toARGB32(), // Texte en noir
-      ));
     }
+    final List<MarkerInfo> markers = [
+        MarkerInfo(4.619127, 50.667955, "Dude"),
+        MarkerInfo(4.617824, 50.668206, "Good News"),
+        MarkerInfo(4.613844, 50.669159, "Beer Bar"),
+      ];
+      _addMarkers(markers);
   }
-
-  Future<void> _addGoodNewsMarker() async {
-
-
-    final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
-     final Uint8List image= bytes.buffer.asUint8List();
-
-    // Récupérer le gestionnaire d'annotations
-    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
-
-    if (annotationManager != null) {
-      pointAnnotationManager = annotationManager;
-
-      // Ajouter un marqueur avec le nom en grand à la vraie position pour Good News
-      await annotationManager.create(PointAnnotationOptions(
-        geometry: Point(coordinates: Position(4.617824, 50.668206)), // Coordonnées réelles de Good News
-        textField: "Good News", // Nom affiché
-        textSize: 14, // Taille du texte en grand
-        iconSize: 5.0, // Taille de l'icône
-        image: image,
-        textColor: Colors.black.toARGB32(), // Texte en noir
-      ));
-    }
-  }
-
-  Future<void> _addBeerbarMarker() async {
-
-        final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
-     final Uint8List image= bytes.buffer.asUint8List();
-
-    // Récupérer le gestionnaire d'annotations
-
-
-    var annotationManager = await mapboxMap?.annotations.createPointAnnotationManager();
-
-    if (annotationManager != null) {
-      pointAnnotationManager = annotationManager;
-
-      // Ajouter un marqueur avec le nom en grand à la vraie position pour Beer Bar
-      await annotationManager.create(PointAnnotationOptions(
-        geometry: Point(coordinates: Position(4.613844, 50.669159)), // Coordonnées réelles du Beer Bar
-        textField: "Beer Bar", // Nom affiché
-        textSize: 14, // Taille du texte en grand
-        iconSize: 5.0, // Taille de l'icône
-        image: image,
-        textColor: Colors.black.toARGB32(), // Texte en noir
-      ));
-    }
+  Future<void> _addMarkers(List<MarkerInfo> markers) async{
+      final ByteData bytes = await rootBundle.load('assets/image/pin_rouge.png');
+      final Uint8List image= bytes.buffer.asUint8List();
+      for (final marker in markers){
+        await pointAnnotationManager?.create(PointAnnotationOptions(
+          geometry: Point(coordinates: Position(marker.longitude, marker.latitude)), // Coordonnées réelles du Dude Bar
+          textField: marker.name, // Nom affiché
+          textSize: 14, // Taille du texte en grand
+          iconSize: 2.0, // Taille de l'icône
+          image: image,
+          textColor: Colors.black.toARGB32(), // Texte en noir
+        ));
+      }
   }
 }
