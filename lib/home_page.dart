@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 import 'dart:ui'; // Nécessaire pour le flou
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final VoidCallback? onNavigateToMap;
+  final VoidCallback? onNavigateToPlans;
+
+  const HomePage({
+    super.key, 
+    this.onNavigateToMap, 
+    this.onNavigateToPlans
+  });
 
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
@@ -104,9 +111,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
                   // Bouton "Explorer"
                   ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, '/second'); // Redirige vers la carte
-                    },
+                    onPressed: widget.onNavigateToMap, // Use the callback
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                       backgroundColor: Colors.white,
@@ -129,9 +134,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
                   // Bouton "Meilleurs Plans"
                   ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, '/best-plans'); // Redirige vers une autre page
-                    },
+                    onPressed: widget.onNavigateToPlans, // Use the callback
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                       backgroundColor: Colors.white,

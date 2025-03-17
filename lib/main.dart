@@ -39,29 +39,39 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0; // Index de la tab sélectionnée
 
-  // 🔥 Assurez-vous que ces classes existent bien dans leurs fichiers respectifs
-  final List<Widget> _pages = [
-    const HomePage(),
-    const SecondPage(),
-    const ThirdPage(),
-    const MeilleursPlansPage(),
-  ];
-
-  void _onItemTapped(int index) {
+  // Methods to handle navigation
+  void _navigateToMap() {
     setState(() {
-      _selectedIndex = index; // Mise à jour de l'index sélectionné
+      _selectedIndex = 1;
+    });
+  }
+
+  void _navigateToPlans() {
+    setState(() {
+      _selectedIndex = 3;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Create pages list inside build method
+    final List<Widget> pages = [
+      HomePage(
+        onNavigateToMap: _navigateToMap,
+        onNavigateToPlans: _navigateToPlans,
+      ),
+      const SecondPage(),
+      const ThirdPage(),
+      const MeilleursPlansPage(),
+    ];
+
     return Scaffold(
-      body: _pages[_selectedIndex], // Affichage de la page active
+      body: pages[_selectedIndex], // Display the selected page
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedItemColor: Colors.pink, // Couleur sélectionnée
-        unselectedItemColor: Colors.grey, // Couleur non sélectionnée
+        selectedItemColor: Colors.pink, 
+        unselectedItemColor: Colors.grey,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
@@ -76,11 +86,17 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Login',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.local_offer), // Icon for "Meilleurs Plans"
+            icon: Icon(Icons.local_offer),
             label: 'Meilleurs Plans',
           ),
         ],
       ),
     );
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 }
