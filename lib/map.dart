@@ -43,13 +43,21 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
       "assets/image/beer_bar3.jpg",
     ],
   };
+
+    // Map of marker names to descriptions
+  final Map<String, String> markerAddresses = {
+    "Dude": "Place des Sciences 3a",
+    "Good News": "Rue des Wallons 64",
+    "Beer Bar": "Grand-Rue 5",
+  };
   
 
 @override
 bool onPointAnnotationClick(PointAnnotation annotation) {
   final markerName = annotation.textField ?? "Unknown";
   final description = markerDescriptions[markerName] ?? "No information available.";
-  final imageList = markerImages[markerName];
+  final imageList = markerImages[markerName] ?? [];
+  final address = markerAddresses[markerName] ?? "No address available.";
   
   // Show a dialog instead of a snackbar
   showDialog(
@@ -128,7 +136,7 @@ bool onPointAnnotationClick(PointAnnotation annotation) {
                 ),
               Text(description),
               const SizedBox(height: 16),
-              const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+              Text("Address : $address", style: TextStyle(fontStyle: FontStyle.italic)),
             ],
           ),
         ),
