@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'home_page.dart';
-import 'map.dart';
-import 'third_page.dart';
+import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une classe "MapPage"
+import 'third_page.dart'; // Connexion
+import 'register_file.dart'; // Inscription
 import 'meilleurs_plans_page.dart';
 
-void main() {
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // Initialisation avant Firebase
+  await Firebase.initializeApp(); // 🔥 Initialisation Firebase
   runApp(const MyApp());
 }
 
@@ -32,7 +37,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0; // Index for tracking selected tab
+  int _selectedIndex = 0; // Index de la tab sélectionnée
 
   // Methods to handle navigation
   void _navigateToMap() {
@@ -77,7 +82,7 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Map',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.panorama_vertical_select_rounded),
+            icon: Icon(Icons.login),
             label: 'Login',
           ),
           BottomNavigationBarItem(

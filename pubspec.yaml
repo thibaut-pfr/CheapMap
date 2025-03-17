@@ -13,6 +13,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  firebase_auth: ^4.17.8
+  firebase_core: ^2.30.0
+
+  #mapbox_gl : ^0.14.0
+  #flutter_map : ^5.0.0
+  #latlong2 : ^0.9.1
   mapbox_maps_flutter: ^2.0.0
   cupertino_icons: ^1.0.8
 
