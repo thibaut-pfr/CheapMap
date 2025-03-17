@@ -24,51 +24,138 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Good News": "Relaxed café-bar with a good selection of beers and a laid-back environment. Offers food options too.",
     "Beer Bar": "Specialty craft beer bar with over 50 Belgian beers. Great for beer enthusiasts.",
   };
+
+  // Map of marker names to image paths (multiple images per marker)
+  final Map<String, List<String>> markerImages = {
+    "Dude": [
+      "assets/image/dude.jpg",
+      "assets/image/dude2.jpg",
+      "assets/image/dude3.jpg",
+    ],
+    "Good News": [
+      "assets/image/good_news.jpg",
+      "assets/image/good_news2.jpg",
+      "assets/image/good_news3.jpg",
+    ],
+    "Beer Bar": [
+      "assets/image/beer_bar.jpg",
+      "assets/image/beer_bar2.jpg",
+      "assets/image/beer_bar3.jpg",
+    ],
+  };
   
-  @override
-  bool onPointAnnotationClick(PointAnnotation annotation) {
-    final markerName = annotation.textField ?? "Unknown";
-    final description = markerDescriptions[markerName] ?? "No information available.";
-    
-    // Show a dialog instead of a snackbar
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(markerName),
-          content: Column(
+
+@override
+bool onPointAnnotationClick(PointAnnotation annotation) {
+  final markerName = annotation.textField ?? "Unknown";
+  final description = markerDescriptions[markerName] ?? "No information available.";
+  final imageList = markerImages[markerName];
+  
+  // Show a dialog instead of a snackbar
+  showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      // Create page controller outside of builder to avoid recreation issues
+      final PageController pageController = PageController();
+      // Create a value notifier to track the current page
+      final ValueNotifier<int> currentPageNotifier = ValueNotifier<int>(0);
+      
+      return AlertDialog(
+        title: Text(markerName),
+        content: SingleChildScrollView(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (imageList != null && imageList.isNotEmpty)
+                Column(
+                  children: [
+                    Container(
+                      height: 150,
+                      width: double.maxFinite,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: PageView.builder(
+                          controller: pageController,
+                          itemCount: imageList.length,
+                          onPageChanged: (index) {
+                            currentPageNotifier.value = index;
+                          },
+                          itemBuilder: (context, index) {
+                            return Image.asset(
+                              imageList[index],
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Center(
+                                  child: Icon(Icons.broken_image, size: 40),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Image indicator dots using ValueListenableBuilder
+                    ValueListenableBuilder<int>(
+                      valueListenable: currentPageNotifier,
+                      builder: (context, currentPage, _) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            imageList.length,
+                            (index) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: currentPage == index
+                                    ? Theme.of(context).primaryColor
+                                    : Colors.grey.shade300,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
               Text(description),
               const SizedBox(height: 16),
               const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-              },
-              child: const Text("Close"),
-            ),
-            TextButton(
-              onPressed: () {
-                // Add additional action here, e.g., navigation directions
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("Directions to $markerName")),
-                );
-              },
-              child: const Text("Get Directions"),
-            ),
-          ],
-        );
-      },
-    );
-    
-    return true;
-  }
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop(); // Close dialog
+            },
+            child: const Text("Close"),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text("Directions to $markerName")),
+              );
+            },
+            child: const Text("Get Directions"),
+          ),
+        ],
+      );
+    },
+  );
+  
+  return true;
+}
+
 }
 
 class _SecondPageState extends State<SecondPage> {

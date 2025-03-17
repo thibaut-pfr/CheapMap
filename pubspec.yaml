@@ -26,3 +26,12 @@ flutter:
   assets:
     - assets/image/pin_rouge.png
     - assets/image/deals.png
+    - assets/image/dude.jpg
+    - assets/image/dude2.jpg
+    - assets/image/dude3.jpg
+    - assets/image/good_news.jpg
+    - assets/image/good_news2.jpg
+    - assets/image/good_news3.jpg
+    - assets/image/beer_bar.jpg
+    - assets/image/beer_bar2.jpg
+    - assets/image/beer_bar3.jpg
