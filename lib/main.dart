@@ -34,29 +34,39 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0; // Index for tracking selected tab
 
-  // Pages corresponding to each tab
-  final List<Widget> _pages = [
-    const HomePage(),
-    const SecondPage(),
-    const ThirdPage(),
-    const MeilleursPlansPage(),
-  ];
-
-  void _onItemTapped(int index) {
+  // Methods to handle navigation
+  void _navigateToMap() {
     setState(() {
-      _selectedIndex = index; // Update selected index
+      _selectedIndex = 1;
+    });
+  }
+
+  void _navigateToPlans() {
+    setState(() {
+      _selectedIndex = 3;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Create pages list inside build method
+    final List<Widget> pages = [
+      HomePage(
+        onNavigateToMap: _navigateToMap,
+        onNavigateToPlans: _navigateToPlans,
+      ),
+      const SecondPage(),
+      const ThirdPage(),
+      const MeilleursPlansPage(),
+    ];
+
     return Scaffold(
-      body: _pages[_selectedIndex], // Display the selected page
+      body: pages[_selectedIndex], // Display the selected page
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedItemColor: Colors.pink, // Active icon color
-        unselectedItemColor: Colors.grey, // Inactive icon color
+        selectedItemColor: Colors.pink, 
+        unselectedItemColor: Colors.grey,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
@@ -71,11 +81,17 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Login',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.local_offer), // Icon for "Meilleurs Plans"
+            icon: Icon(Icons.local_offer),
             label: 'Meilleurs Plans',
           ),
         ],
       ),
     );
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 }
