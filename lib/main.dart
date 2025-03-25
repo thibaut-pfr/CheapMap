@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'home_page.dart';
-import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une classe "MapPage"
+import 'map.dart';
 import 'third_page.dart'; // Connexion
 import 'register_file.dart'; // Inscription
+import 'login_page.dart'; // Nouvelle page de connexion avec 3 boutons
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); // Initialisation avant Firebase
@@ -28,20 +29,21 @@ class MyApp extends StatelessWidget {
 }
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final int initialIndex;
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
+
 }
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0; // Index de la tab sélectionnée
 
-  // 🔥 Assurez-vous que ces classes existent bien dans leurs fichiers respectifs
   final List<Widget> _pages = [
     const HomePage(),  // Accueil
     const SecondPage(),   // Carte
-    const ThirdPage(), // Connexion (Login)
+    const LoginPage(), // Page de connexion avec 3 boutons
   ];
 
   void _onItemTapped(int index) {
