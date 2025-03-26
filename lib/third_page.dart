@@ -1,6 +1,6 @@
-import 'package:cheap_map/register_file.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'map.dart'; // Assurez-vous que SecondPage est bien défini dans ce fichier
 
 class ThirdPage extends StatefulWidget {
   const ThirdPage({super.key});
@@ -13,29 +13,28 @@ class _ThirdPageState extends State<ThirdPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  bool _isLoading = false; // Pour afficher un loader pendant la connexion
-
+  bool _isLoading = false;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   Future<void> _login() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-
       try {
-        // Connexion à Firebase
         await _auth.signInWithEmailAndPassword(
           email: _emailController.text,
           password: _passwordController.text,
         );
 
-        // Si la connexion réussit, rediriger vers une autre page
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Connexion réussie !')),
+        // Afficher la bulle de bienvenue
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _showBubblePopup(context);
+        });
+
+        // Redirection vers la page de la carte avec le menu visible
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const SecondPage()),
         );
-
-        // Exemple : Naviguer vers la page d'accueil
-        Navigator.pushReplacementNamed(context, '/home');
-
       } on FirebaseAuthException catch (e) {
         String errorMessage = "Erreur inconnue";
         if (e.code == 'user-not-found') {
@@ -43,37 +42,64 @@ class _ThirdPageState extends State<ThirdPage> {
         } else if (e.code == 'wrong-password') {
           errorMessage = 'Mot de passe incorrect.';
         }
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errorMessage)),
         );
       }
-
       setState(() => _isLoading = false);
     }
   }
 
-  // Fonction pour réinitialiser le mot de passe
-  Future<void> _resetPassword() async {
-    String email = _emailController.text;
+  // Afficher une bulle de notification en haut à droite
+  void _showBubblePopup(BuildContext context) {
+    OverlayEntry overlayEntry;
+    overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        top: 120, // Position en haut
+        right: 20, // Aligné à droite
+        child: Material(
+          color: Colors.transparent,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.deepPurpleAccent,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 5),
+                  ],
+                ),
+                child: const Text(
+                  'Bienvenue ! 🎉',
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+              Positioned(
+                top: -8,
+                right: 10,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez entrer un email')),
-      );
-      return;
-    }
+    Overlay.of(context).insert(overlayEntry);
 
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Un e-mail de réinitialisation a été envoyé')),
-      );
-    } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur : ${e.message}')),
-      );
-    }
+    // Retirer la bulle après 10 secondes
+    Future.delayed(const Duration(seconds: 10), () {
+      overlayEntry.remove();
+    });
   }
 
   @override
@@ -90,136 +116,60 @@ class _ThirdPageState extends State<ThirdPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Titre principal
-            Text(
+            const Text(
               'Bienvenue sur l\'application',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 30),
-
-            // Formulaire de connexion
             Form(
               key: _formKey,
               child: Column(
                 children: [
-                  // Champ Email
                   TextFormField(
                     controller: _emailController,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Email',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Color(0xFF673AB7)),
-                      ),
+                      border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.email),
                     ),
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Veuillez entrer un email';
-                      }
-                      if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                        return 'Email invalide';
-                      }
+                      if (value == null || value.isEmpty) return 'Veuillez entrer un email';
                       return null;
                     },
                   ),
                   const SizedBox(height: 20),
-
-                  // Champ Mot de passe
                   TextFormField(
                     controller: _passwordController,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Mot de passe',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Color(0xFF673AB7)),
-                      ),
+                      border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.lock),
                     ),
                     obscureText: true,
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Veuillez entrer un mot de passe';
-                      }
-                      if (value.length < 6) {
-                        return 'Le mot de passe doit contenir au moins 6 caractères';
-                      }
+                      if (value == null || value.isEmpty) return 'Veuillez entrer un mot de passe';
                       return null;
                     },
                   ),
                   const SizedBox(height: 30),
-
-                  // Bouton Connexion avec Loader
                   _isLoading
                       ? const CircularProgressIndicator()
                       : ElevatedButton(
                     onPressed: _login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF673AB7),
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'Se connecter',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white, // Texte en blanc
-                      ),
-                    ),
+                    child: const Text('Se connecter'),
                   ),
                   const SizedBox(height: 20),
-
-                  // Lien pour s'inscrire (avec fond mauve et texte blanc)
                   ElevatedButton(
                     onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const RegisterPage()),
-                      );
+                      Navigator.pushNamed(context, '/register');
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF673AB7),
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'Créer un compte',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white, // Texte en blanc
-                      ),
-                    ),
+                    child: const Text('Créer un compte'),
                   ),
                   const SizedBox(height: 20),
-
-                  // Lien pour mot de passe oublié (avec fond mauve et texte blanc)
                   ElevatedButton(
-                    onPressed: _resetPassword,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF673AB7),
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'Mot de passe oublié ?',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white, // Texte en blanc
-                      ),
-                    ),
+                    onPressed: () {},
+                    child: const Text('Mot de passe oublié'),
                   ),
                 ],
               ),

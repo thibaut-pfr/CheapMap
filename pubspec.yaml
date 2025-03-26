@@ -21,6 +21,8 @@ dependencies:
   #latlong2 : ^0.9.1
   mapbox_maps_flutter: ^2.0.0
   cupertino_icons: ^1.0.8
+  google_sign_in: ^6.3.0
+  flutter_facebook_auth: ^7.1.0
 
 dev_dependencies:
   flutter_test:
@@ -41,3 +43,5 @@ flutter:
     - assets/image/beer_bar.jpg
     - assets/image/beer_bar2.jpg
     - assets/image/beer_bar3.jpg
+    - assets/google.png
+    - assets/facebook.png
