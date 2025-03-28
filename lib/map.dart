@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:flutter/services.dart';
-
-class SecondPage extends StatefulWidget {
-  const SecondPage({super.key});
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+class CustomMap extends StatefulWidget {
+  const CustomMap({super.key});
 
   @override
-  State<SecondPage> createState() => _SecondPageState();
+  State<CustomMap> createState() => _CustomMapState();
+
+ 
 }
 
 class MarkerInfo {
@@ -140,27 +142,99 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   }
 }
 
-class _SecondPageState extends State<SecondPage> {
-  static const String mapboxAccessToken = 'pk.eyJ1IjoiZ3JvdXBlMTQiLCJhIjoiY203a2l1eWtwMDE1ejJrcjFoYTE1cHpkaCJ9.0-pcBMgJT0098Y3RsH631Q';
+class _CustomMapState extends State<CustomMap> {
+  static  final String mapboxAccessToken = dotenv.get("MAPBOX_ACCESS_TOKEN");
 
   MapboxMap? mapboxMap;
   PointAnnotationManager? pointAnnotationManager;
+  List<MarkerInfo> allMarkers = [];
+  List <String> availableCategories = [];
+  Map<String,bool> selectedCategories = {};
+ 
 
+
+  @override
+  void initState() {
+    
+    super.initState();
+    _initializeData();
+  }
+  void _initializeData(){
+      allMarkers = [
+      MarkerInfo(4.619127, 50.667955, "Dude", "bar"),
+      MarkerInfo(4.617824, 50.668206, "Good News", "bar"),
+      MarkerInfo(4.613844, 50.669159, "Beer Bar", "bar"),
+      MarkerInfo(4.6165067, 50.6685565, "Brasse Temps", "bar"),
+      MarkerInfo(4.6150753, 50.6696391, "Ginette", "bar"),
+      MarkerInfo(4.6148396, 50.6693556, "Delices", "restaurant"),
+    ];
+
+    availableCategories = allMarkers.map((m)=>m.type).toSet().toList();
+    selectedCategories = {
+      for (var category in availableCategories) category:true,
+    };
+    if (mapboxMap != null){
+      _filterMarkers();
+    }
+  }
   @override
   Widget build(BuildContext context) {
     MapboxOptions.setAccessToken(mapboxAccessToken);
 
     return Scaffold(
-      body: MapWidget(
-        onMapCreated: _onMapCreated,
+      appBar: AppBar(
+        title : const Text("Map View"),
+        actions : [
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: _showSearchDialog,
+          )
+        ]
       ),
+      body : Stack(
+        children: [
+          MapWidget(onMapCreated: _onMapCreated),
+        ],
+      )
+      );
+  }
+  void _showSearchDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text("Filter Categories"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: availableCategories.map((category) {
+                  return CheckboxListTile(
+                    title: Text(category),
+                    value: selectedCategories[category] ?? false,
+                    onChanged: (bool? value) {
+                      setState(() {
+                        selectedCategories[category] = value ?? false;
+                      });
+                      _filterMarkers(); // Update map immediately
+                    },
+                  );
+                }).toList(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("Close"),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
-
   void _onMapCreated(MapboxMap map) async {
-    setState(() {
-      mapboxMap = map;
-    });
+    setState(()=> mapboxMap=map);
 
     mapboxMap?.setCamera(CameraOptions(
       center: Point(coordinates: Position(4.6118, 50.6666)),
@@ -185,18 +259,17 @@ class _SecondPageState extends State<SecondPage> {
       pointAnnotationManager?.addOnPointAnnotationClickListener(MyPointAnnotationClickListener(context));
     }
 
-    final List<MarkerInfo> markers = [
-      MarkerInfo(4.619127, 50.667955, "Dude", "bar"),
-      MarkerInfo(4.617824, 50.668206, "Good News", "bar"),
-      MarkerInfo(4.613844, 50.669159, "Beer Bar", "bar"),
-      MarkerInfo(4.6165067, 50.6685565, "Brasse Temps", "bar"),
-      MarkerInfo(4.6150753, 50.6696391, "Ginette", "bar"),
-      MarkerInfo(4.6148396, 50.6693556, "Delices", "restaurant"),
-    ];
-
-    _addMarkers(markers);
+    _filterMarkers();
   }
+  Future<void> _filterMarkers() async{
+    await pointAnnotationManager?.deleteAll();
 
+    final filteredMarkers = allMarkers.where((marker){
+      return selectedCategories[marker.type] ?? false;
+    }).toList();
+
+    _addMarkers(filteredMarkers);
+  }
   Future<void> _addMarkers(List<MarkerInfo> markers) async {
     final ByteData bytesBar = await rootBundle.load('assets/image/pin_rouge.png');
     final ByteData bytesRestaurant = await rootBundle.load('assets/image/resto.jpg');
@@ -205,13 +278,17 @@ class _SecondPageState extends State<SecondPage> {
     final Uint8List imageRestaurant = bytesRestaurant.buffer.asUint8List();
 
     for (final marker in markers) {
+      Uint8List icon = imageBar;
+      if (marker.type == "restaurant"){
+          icon = imageRestaurant;
+      }
       await pointAnnotationManager?.create(PointAnnotationOptions(
         geometry: Point(coordinates: Position(marker.longitude, marker.latitude)),
         textField: marker.name,
         textSize: 14,
-        iconSize: 2.0,
-        image: marker.type == "restaurant" ? imageRestaurant : imageBar,
-        textColor: Colors.black.value,
+        iconSize: 1.5,
+        image: icon,
+        textColor: Colors.black.toARGB32(),
       ));
     }
   }

@@ -5,9 +5,11 @@ import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une c
 import 'third_page.dart'; // Connexion
 import 'register_file.dart'; // Inscription
 import 'meilleurs_plans_page.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 
 void main() async {
+  await dotenv.load(fileName: ".env");
   WidgetsFlutterBinding.ensureInitialized(); // Initialisation avant Firebase
   await Firebase.initializeApp(); // 🔥 Initialisation Firebase
   runApp(const MyApp());
@@ -60,7 +62,7 @@ class _MainScreenState extends State<MainScreen> {
         onNavigateToMap: _navigateToMap,
         onNavigateToPlans: _navigateToPlans,
       ),
-      const SecondPage(),
+      const CustomMap(),
       const ThirdPage(),
       const MeilleursPlansPage(),
     ];
