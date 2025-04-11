@@ -199,40 +199,54 @@ class _CustomMapState extends State<CustomMap> {
       );
   }
   void _showSearchDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text("Filter Categories"),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: availableCategories.map((category) {
-                  return CheckboxListTile(
-                    title: Text(category),
-                    value: selectedCategories[category] ?? false,
-                    onChanged: (bool? value) {
-                      setState(() {
-                        selectedCategories[category] = value ?? false;
-                      });
-                      _filterMarkers(); // Update map immediately
-                    },
-                  );
-                }).toList(),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Close"),
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (BuildContext context) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          return Container(
+            padding: const EdgeInsets.all(16.0),
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Filter Categories",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: ListView(
+                    children: availableCategories.map((category) {
+                      return CheckboxListTile(
+                        title: Text(category),
+                        value: selectedCategories[category] ?? false,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            selectedCategories[category] = value ?? false;
+                          });
+                          _filterMarkers();
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text("Apply Filters"),
+                  ),
                 ),
               ],
-            );
-          },
-        );
-      },
-    );
-  }
+            ),
+          );
+        },
+      );
+    },
+  );
+}
   void _onMapCreated(MapboxMap map) async {
     setState(()=> mapboxMap=map);
 

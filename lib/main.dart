@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'home_page.dart';
 import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une classe "MapPage"
-import 'third_page.dart'; // Connexion
+import 'login_page.dart'; // Connexion
 import 'register_file.dart'; // Inscription
 import 'meilleurs_plans_page.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -22,9 +22,10 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
+      title: 'CheapMap',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
+        useMaterial3: true,
       ),
       home: const MainScreen(), // Home page screen
     );
@@ -63,7 +64,7 @@ class _MainScreenState extends State<MainScreen> {
         onNavigateToPlans: _navigateToPlans,
       ),
       const CustomMap(),
-      const ThirdPage(),
+      const LoginPage(),
       const MeilleursPlansPage(),
     ];
 

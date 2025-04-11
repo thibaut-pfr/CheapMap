@@ -2,14 +2,14 @@ import 'package:cheap_map/register_file.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class ThirdPage extends StatefulWidget {
-  const ThirdPage({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
   @override
-  State<ThirdPage> createState() => _ThirdPageState();
+  State<LoginPage> createState() => _LoginPageState();
 }
 
-class _ThirdPageState extends State<ThirdPage> {
+class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
