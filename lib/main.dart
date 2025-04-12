@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'home_page.dart';
 import 'map.dart'; // Assurez-vous que le fichier "map.dart" définit bien une classe "MapPage"
 import 'login_page.dart'; // Connexion
-import 'register_file.dart'; // Inscription
+// Inscription
 import 'meilleurs_plans_page.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -85,7 +85,7 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Map',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.login),
+            icon: Icon(Icons.account_circle),
             label: 'Login',
           ),
           BottomNavigationBarItem(

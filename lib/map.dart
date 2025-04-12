@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:logger/logger.dart';
+final logger = Logger();
 class CustomMap extends StatefulWidget {
   const CustomMap({super.key});
 
@@ -285,6 +288,10 @@ class _CustomMapState extends State<CustomMap> {
     _addMarkers(filteredMarkers);
   }
   Future<void> _addMarkers(List<MarkerInfo> markers) async {
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser != null){
+      logger.d('Currently logged in as : ${currentUser.email}');
+    }
     final ByteData bytesBar = await rootBundle.load('assets/image/pin_rouge.png');
     final ByteData bytesRestaurant = await rootBundle.load('assets/image/resto.jpg');
 

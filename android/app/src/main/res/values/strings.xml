@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="flutter_env">@string/flutter_env</string>
+    <string name="flutter_env">flutter_env</string>
 </resources>
