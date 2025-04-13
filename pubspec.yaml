@@ -15,6 +15,9 @@ dependencies:
     sdk: flutter
   firebase_auth: ^4.17.8
   firebase_core: ^2.30.0
+  cloud_firestore: ^4.17.5
+  google_sign_in: any
+  flutter_facebook_auth: any
 
   #mapbox_gl : ^0.14.0
   #flutter_map : ^5.0.0
@@ -41,3 +44,5 @@ flutter:
     - assets/image/beer_bar.jpg
     - assets/image/beer_bar2.jpg
     - assets/image/beer_bar3.jpg
+    - assets/facebook.png
+    - assets/google.png

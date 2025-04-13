@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Importation de FirebaseAuth
 import 'home_page.dart';
 import 'map.dart'; // Page de la carte
 import 'third_page.dart'; // Connexion avec email
@@ -86,6 +87,9 @@ class LoginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Vérification de l'état de l'utilisateur
+    final User? user = FirebaseAuth.instance.currentUser;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Se connecter'),
@@ -98,6 +102,18 @@ class LoginPage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              // Affichage de l'email de l'utilisateur si connecté
+              if (user != null)
+                Text(
+                  'Connecté en tant que : ${user.email}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+              if (user==null)
+                Text(
+                  'Connecté en tant que : pas connecté',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+              const SizedBox(height: 30),
               const Text(
                 'Se connecter',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
@@ -155,4 +171,3 @@ class LoginPage extends StatelessWidget {
     );
   }
 }
-

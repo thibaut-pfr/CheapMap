@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui';
 
@@ -14,7 +16,7 @@ class _MeilleursPlansPageState extends State<MeilleursPlansPage> with SingleTick
     'Good News',
     'Beer bar',
     'Brasse-temps',
-    'Ginette'
+    'Ginette',
   ];
 
   final List<String> prices = const [
@@ -22,17 +24,19 @@ class _MeilleursPlansPageState extends State<MeilleursPlansPage> with SingleTick
     '€€ - Cocktails dès 8€',
     '€ - Pintes dès 5€',
     '€€ - Spécialités dès 7€',
-    '€€€ - Sélection premium dès 10€'
+    '€€€ - Sélection premium dès 10€',
   ];
 
   final Map<String, int> likes = {};
   final Map<String, int> dislikes = {};
 
   double _opacity = 0.0;
+  User? _user; // Variable pour stocker l'utilisateur connecté
 
   @override
   void initState() {
     super.initState();
+    _user = FirebaseAuth.instance.currentUser; // Vérification de l'utilisateur connecté
     for (var bar in bars) {
       likes[bar] = 0;
       dislikes[bar] = 0;
@@ -41,19 +45,139 @@ class _MeilleursPlansPageState extends State<MeilleursPlansPage> with SingleTick
       setState(() {
         _opacity = 1.0;
       });
+      // Charger les likes et dislikes depuis Firestore
+      _loadLikesAndDislikes();
     });
   }
 
-  void _incrementLike(String bar) {
-    setState(() {
-      likes[bar] = (likes[bar] ?? 0) + 1;
-    });
+  Future<void> _loadLikesAndDislikes() async {
+    for (var bar in bars) {
+      var barDoc = await FirebaseFirestore.instance.collection('bars').doc(bar).get();
+      var barData = barDoc.data();
+
+      // Chargement des likes et dislikes totaux
+      setState(() {
+        likes[bar] = barData?['like'] ?? 0;
+        dislikes[bar] = barData?['dislike'] ?? 0;
+      });
+    }
   }
 
-  void _incrementDislike(String bar) {
-    setState(() {
-      dislikes[bar] = (dislikes[bar] ?? 0) + 1;
-    });
+  Future<void> _incrementLike(String bar) async {
+    // Vérification si l'utilisateur est bien connecté à chaque appel
+    _user = FirebaseAuth.instance.currentUser;
+    if (_user == null) {
+      _showLoginDialog(); // Afficher la fenêtre de connexion si l'utilisateur n'est pas connecté
+      return;
+    }
+
+    // Vérification si l'utilisateur a déjà liké ou disliké ce bar
+    final userDoc = await FirebaseFirestore.instance
+        .collection('bars')
+        .doc(bar)
+        .collection('interactions')
+        .doc(_user!.uid)
+        .get();
+
+    if (userDoc.exists) {
+      // Si l'utilisateur a déjà interagi avec ce bar
+      _showMessageDialog('Vous avez déjà liké ou disliké ce bar');
+    } else {
+      // Mise à jour du nombre de likes dans le document de ce bar
+      await FirebaseFirestore.instance.collection('bars').doc(bar).update({
+        'like': FieldValue.increment(1), // Incrémente le nombre de likes
+      });
+
+      // Enregistrement de l'interaction de l'utilisateur
+      await FirebaseFirestore.instance
+          .collection('bars')
+          .doc(bar)
+          .collection('interactions')
+          .doc(_user!.uid)
+          .set({'like': true, 'dislike': false}); // L'utilisateur a liké
+
+      setState(() {
+        likes[bar] = (likes[bar] ?? 0) + 1;
+      });
+    }
+  }
+
+  Future<void> _incrementDislike(String bar) async {
+    // Vérification si l'utilisateur est bien connecté à chaque appel
+    _user = FirebaseAuth.instance.currentUser;
+    if (_user == null) {
+      _showLoginDialog(); // Afficher la fenêtre de connexion si l'utilisateur n'est pas connecté
+      return;
+    }
+
+    // Vérification si l'utilisateur a déjà liké ou disliké ce bar
+    final userDoc = await FirebaseFirestore.instance
+        .collection('bars')
+        .doc(bar)
+        .collection('interactions')
+        .doc(_user!.uid)
+        .get();
+
+    if (userDoc.exists) {
+      // Si l'utilisateur a déjà interagi avec ce bar
+      _showMessageDialog('Vous avez déjà liké ou disliké ce bar');
+    } else {
+      // Mise à jour du nombre de dislikes dans le document de ce bar
+      await FirebaseFirestore.instance.collection('bars').doc(bar).update({
+        'dislike': FieldValue.increment(1), // Incrémente le nombre de dislikes
+      });
+
+      // Enregistrement de l'interaction de l'utilisateur
+      await FirebaseFirestore.instance
+          .collection('bars')
+          .doc(bar)
+          .collection('interactions')
+          .doc(_user!.uid)
+          .set({'like': false, 'dislike': true}); // L'utilisateur a disliké
+
+      setState(() {
+        dislikes[bar] = (dislikes[bar] ?? 0) + 1;
+      });
+    }
+  }
+
+  // Affichage de la boîte de dialogue pour se connecter
+  void _showLoginDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Veuillez vous connecter'),
+        content: const Text('Vous devez être connecté pour liker ou disliker un bar.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              // Vous pouvez ici rediriger l'utilisateur vers la page de connexion
+            },
+            child: const Text('Se connecter'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Affichage de la boîte de dialogue d'erreur
+  void _showMessageDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Erreur'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -152,6 +276,16 @@ class _MeilleursPlansPageState extends State<MeilleursPlansPage> with SingleTick
                                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                     ),
                                   ],
+                                ),
+                                // Affichage des compteurs totaux de likes et dislikes sous les boutons
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Total Likes: ${likes[bars[index]]} | Total Dislikes: ${dislikes[bars[index]]}',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black54,
+                                  ),
                                 ),
                               ],
                             ),
