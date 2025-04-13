@@ -7,6 +7,9 @@ import 'package:logger/logger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'login_page.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+
 final logger = Logger();
 class CustomMap extends StatefulWidget {
   final String? initialBarName;
@@ -173,11 +176,33 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.directions),
                       label: const Text("Directions"),
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text("Directions vers $markerName"))
-                        );
+                        
+                        // Get marker coordinates
+                        final lat = annotation.geometry.coordinates.lat;
+                        final long = annotation.geometry.coordinates.lng;
+                        
+                        // Create Google Maps URL with walking directions
+                        final String googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$long&travelmode=walking';
+                        
+                        try {
+                          if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
+                            await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
+                          } else {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Impossible d'ouvrir Google Maps")),
+                              );
+                            }
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Erreur: $e")),
+                            );
+                          }
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue.shade100,
@@ -1090,11 +1115,38 @@ class _CustomMapState extends State<CustomMap> {
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.directions),
                       label: const Text("Directions"),
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text("Directions vers $barName"))
+                        
+                        // Find marker with matching name to get coordinates
+                        final marker = allMarkers.firstWhere(
+                          (marker) => marker.name == barName,
+                          orElse: () => const MarkerInfo(4.6118, 50.6666, "Default", "default"),
                         );
+                        
+                        final double lat = marker.latitude;
+                        final double long = marker.longitude;
+                        
+                        // Create Google Maps URL with walking directions
+                        final String googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$long&travelmode=walking';
+                        
+                        try {
+                          if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
+                            await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
+                          } else {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Impossible d'ouvrir Google Maps")),
+                              );
+                            }
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Erreur: $e")),
+                            );
+                          }
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue.shade100,
