@@ -343,11 +343,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     title: 'Promotions populaires', 
                     description: 'Classées selon les avis des utilisateurs'
                   ),
-                  _buildFeatureItem(
-                    icon: Icons.notifications_outlined, 
-                    title: 'Alertes d\'offres', 
-                    description: 'Soyez informé des nouvelles promotions'
-                  ),
                 ],
               ),
             ),

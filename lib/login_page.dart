@@ -185,7 +185,7 @@ Widget build(BuildContext context) {
         children: [
           // Titre principal
           Text(
-            'Bienvenue sur l\'application',
+            'Veuillez vous connecter',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,

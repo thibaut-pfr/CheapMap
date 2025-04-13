@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'login_page.dart';
 final logger = Logger();
 class CustomMap extends StatefulWidget {
   final String? initialBarName;
@@ -33,12 +34,12 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   MyPointAnnotationClickListener(this.context);
 
   final Map<String, String> markerDescriptions = {
-    "Dude": "Popular student bar with a variety of drinks and a lively atmosphere. Open until 2am on weekends.",
-    "Good News": "Relaxed café-bar with a good selection of beers and a laid-back environment. Offers food options too.",
-    "Beer Bar": "Specialty craft beer bar with over 50 Belgian beers. Great for beer enthusiasts.",
-    "Brasse Temps": "A small brewery where they make their own beer. It has a friendly, cozy feel, great for hanging out with friends.",
-    "Ginette": "A cool cocktail bar where they make creative drinks. It's a nice spot for a fun night out or a special occasion.",
-    "Delices" : "Délices is a cozy restaurant in Louvain-la-Neuve, offering a variety of delicious homemade dishes",
+    "Dude": "Bar étudiant populaire avec une grande variété de boissons et une ambiance animée. Ouvert jusqu'à 2h du matin les week-ends.",
+    "Good News": "Café-bar détendu avec une bonne sélection de bières et une atmosphère agréable. Propose également des options de restauration.",
+    "Beer Bar": "Bar spécialisé dans les bières artisanales avec plus de 50 bières belges. Idéal pour les amateurs de bière.",
+    "Brasse Temps": "Une petite brasserie où ils fabriquent leur propre bière. Ambiance conviviale et chaleureuse, parfaite pour passer du temps entre amis.",
+    "Ginette": "Un bar à cocktails branché proposant des créations originales. C'est un endroit idéal pour une soirée festive ou une occasion spéciale.",
+    "Delices": "Délices est un restaurant cosy à Louvain-la-Neuve, offrant une variété de plats délicieux faits maison.",
   };
 
   final Map<String, List<String>> markerImages = {
@@ -61,8 +62,8 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
 
   @override
   bool onPointAnnotationClick(PointAnnotation annotation) {
-    final markerName = annotation.textField ?? "Unknown";
-    final description = markerDescriptions[markerName] ?? "No information available.";
+    final markerName = annotation.textField ?? "Inconnu";
+    final description = markerDescriptions[markerName] ?? "Pas d'informations disponible.";
     final imageList = markerImages[markerName];
     final shopId = shopIds[markerName] ?? "unknown_id";
 
@@ -135,50 +136,117 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                   ),
                 Text(description),
                 const SizedBox(height: 16),
-                const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+                const Text("Adresse: Zone universitaire, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text("Close"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Directions to $markerName")));
-              },
-              child: const Text("Get Directions"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _showPromotionsList(context, shopId, markerName);
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.blue,
-              ),
-              child: const Text("View Promotions"),
-            ),
-            StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
-              builder: (context, snapshot) {
-                if (snapshot.hasData && snapshot.data != null) {
-                  return TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      _showCreatePromotionDialog(context, shopId, markerName);
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.pink,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Bouton Fermer
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.close),
+                      label: const Text("Fermer"),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        foregroundColor: Colors.black87,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
                     ),
-                    child: const Text("Create Promotion"),
-                  );
-                } else {
-                  return const SizedBox.shrink();
-                }
-              },
+                  ),
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Bouton Directions
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.directions),
+                      label: const Text("Directions"),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Directions vers $markerName"))
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue.shade100,
+                        foregroundColor: Colors.blue.shade800,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Bouton Promos
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.local_offer),
+                      label: const Text("Promos"),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _showPromotionsList(context, shopId, markerName);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.purple.shade100,
+                        foregroundColor: Colors.purple.shade800,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Bouton Créer une promo (conditionnel)
+                  StreamBuilder<User?>(
+                    stream: FirebaseAuth.instance.authStateChanges(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data != null) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SizedBox(
+                            width: double.infinity, // Assure que le bouton prend toute la largeur
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.add_circle),
+                              label: const Text("Ajouter une promo"),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                _showCreatePromotionDialog(context, shopId, markerName);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.pink.shade100,
+                                foregroundColor: Colors.pink.shade800,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      } else {
+                        return const SizedBox.shrink();
+                      }
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -203,7 +271,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: Text('Create Promotion for $shopName'),
+              title: Text('Ajouter une promotion pour $shopName'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -211,7 +279,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                     TextField(
                       controller: titleController,
                       decoration: const InputDecoration(
-                        labelText: 'Title',
+                        labelText: 'Titre',
                         hintText: 'e.g., Happy Hour',
                       ),
                     ),
@@ -220,12 +288,12 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       controller: descriptionController,
                       decoration: const InputDecoration(
                         labelText: 'Description',
-                        hintText: 'e.g., 30% off',
+                        hintText: 'e.g., -30%',
                       ),
                     ),
                     const SizedBox(height: 24),
                     ListTile(
-                      title: const Text('Start Date'),
+                      title: const Text('Date de départ'),
                       subtitle: Text(dateFormat.format(startDate)),
                       onTap: () async {
                         final date = await showDatePicker(
@@ -256,7 +324,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       },
                     ),
                     ListTile(
-                      title: const Text('End Date'),
+                      title: const Text('Date de fin'),
                       subtitle: Text(dateFormat.format(endDate)),
                       onTap: () async {
                         final date = await showDatePicker(
@@ -292,13 +360,13 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
+                  child: const Text('Annuler'),
                 ),
                 TextButton(
                   onPressed: () async {
                     if (titleController.text.isEmpty || descriptionController.text.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please fill all fields')),
+                        const SnackBar(content: Text('Veuillez remplir tous les champs')),
                       );
                       return;
                     }
@@ -319,14 +387,14 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       if (context.mounted) {
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Promotion created successfully!')),
+                          const SnackBar(content: Text('Promotion crée!')),
                         );
                       }
                     } catch (e) {
-                      logger.e('Error creating promotion: $e');
+                      logger.e('Erreur lors de l\'ajout d\'une promotion: $e');
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Error creating promotion: $e')),
+                          SnackBar(content: Text('Erreur lors de l\'ajout d\'une promotion: $e')),
                         );
                       }
                     }
@@ -334,7 +402,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.pink,
                   ),
-                  child: const Text('Create'),
+                  child: const Text('Ajout'),
                 ),
               ],
             );
@@ -405,7 +473,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       if (activePromotions.isEmpty) {
                         return const Center(
                           child: Text(
-                            'No promotions available for this location',
+                            'Pas de promos pour cette location',
                             style: TextStyle(
                               fontSize: 16,
                               fontStyle: FontStyle.italic,
@@ -459,7 +527,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'Valid from $startFormatted to $endFormatted',
+                                          'Valide du $startFormatted jusqu\'au $endFormatted',
                                           style: const TextStyle(
                                             fontSize: 14,
                                             color: Colors.grey,
@@ -584,12 +652,122 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     final user = FirebaseAuth.instance.currentUser;
     
     if (user == null) {
-      // Prompt user to log in
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to vote on promotions'),
-          duration: Duration(seconds: 3),
-        ),
+      // Show a more prominent dialog instead of a Snackbar
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20.0),
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.deepPurple.shade50,
+                    Colors.white,
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Icon
+                  Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.deepPurple.shade100,
+                    ),
+                    child: Icon(
+                      Icons.lock_outline,
+                      color: Colors.deepPurple.shade700,
+                      size: 40,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // Title and message
+                  const Text(
+                    'Connexion requise',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 15),
+                  const Text(
+                    'Vous devez être connecté pour voter sur les promotions.',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 25),
+                  
+                  // Buttons
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Cancel button
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.grey.shade200,
+                              foregroundColor: Colors.black87,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                            ),
+                            child: const Text('Annuler'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      
+                      // Login button
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              
+                              // Navigate to login page
+                              Navigator.of(context).push(
+                                MaterialPageRoute(builder: (context) => const LoginPage()),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.deepPurple.shade700,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                            ),
+                            child: const Text('Se connecter'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       );
       return;
     }
@@ -611,7 +789,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
         // Get the current promotion data
         final promotionDoc = await transaction.get(promotionRef);
         if (!promotionDoc.exists) {
-          throw Exception('Promotion not found');
+          throw Exception('Promotion non trouvée');
         }
 
         final promotionData = promotionDoc.data() as Map<String, dynamic>;
@@ -692,15 +870,15 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
         
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Promotion removed due to negative feedback')),
+            const SnackBar(content: Text('Promotion enlevée car mauvais feedback')),
           );
         }
       }
     } catch (e) {
-      logger.e('Error handling vote: $e');
+      logger.e('Erreur lors du vote: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error processing your vote: $e')),
+          SnackBar(content: Text('Erreur lors du vote: $e')),
         );
       }
     }
@@ -709,7 +887,10 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
 
 class _CustomMapState extends State<CustomMap> {
   static final String mapboxAccessToken = dotenv.get("MAPBOX_ACCESS_TOKEN");
-
+  
+  // Add this static variable to track already focused bars
+  static Set<String> _focusedBars = {};
+  
   MapboxMap? mapboxMap;
   PointAnnotationManager? pointAnnotationManager;
   List<MarkerInfo> allMarkers = [];
@@ -721,8 +902,14 @@ class _CustomMapState extends State<CustomMap> {
   void initState() {
     super.initState();
     
-    // Store the bar to focus if provided
-    barToFocus = widget.initialBarName;
+    // Only set barToFocus if we haven't focused on this bar before
+    if (widget.initialBarName != null && !_focusedBars.contains(widget.initialBarName)) {
+      barToFocus = widget.initialBarName;
+      // Add to focused bars set so we won't focus on it again
+      _focusedBars.add(widget.initialBarName!);
+    } else {
+      barToFocus = null;
+    }
     
     _initializeData();
   }
@@ -731,9 +918,12 @@ class _CustomMapState extends State<CustomMap> {
   void didUpdateWidget(CustomMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     
-    // If the initial bar name changes, update focus
-    if (widget.initialBarName != oldWidget.initialBarName && widget.initialBarName != null) {
+    // Only update focus if this is a new initial bar that we haven't focused on before
+    if (widget.initialBarName != oldWidget.initialBarName && 
+        widget.initialBarName != null && 
+        !_focusedBars.contains(widget.initialBarName)) {
       barToFocus = widget.initialBarName;
+      _focusedBars.add(widget.initialBarName!);
       _focusOnBarIfReady();
     }
   }
@@ -790,7 +980,7 @@ class _CustomMapState extends State<CustomMap> {
   // New method to show the bar info dialog
   void _showBarInfoDialog(String barName) {
     final listener = MyPointAnnotationClickListener(context);
-    final description = listener.markerDescriptions[barName] ?? "No information available.";
+    final description = listener.markerDescriptions[barName] ?? "Pas d'information disponible.";
     final imageList = listener.markerImages[barName];
     final shopId = listener.shopIds[barName] ?? "unknown_id";
     
@@ -863,50 +1053,117 @@ class _CustomMapState extends State<CustomMap> {
                   ),
                 Text(description),
                 const SizedBox(height: 16),
-                const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+                const Text("Adresse: Zone universitaire, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text("Close"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Directions to $barName")));
-              },
-              child: const Text("Get Directions"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                listener._showPromotionsList(context, shopId, barName);
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.blue,
-              ),
-              child: const Text("View Promotions"),
-            ),
-            StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
-              builder: (context, snapshot) {
-                if (snapshot.hasData && snapshot.data != null) {
-                  return TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      listener._showCreatePromotionDialog(context, shopId, barName);
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.pink,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Bouton Fermer
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.close),
+                      label: const Text("Fermer"),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        foregroundColor: Colors.black87,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
                     ),
-                    child: const Text("Create Promotion"),
-                  );
-                } else {
-                  return const SizedBox.shrink();
-                }
-              },
+                  ),
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Bouton Directions
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.directions),
+                      label: const Text("Directions"),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Directions vers $barName"))
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue.shade100,
+                        foregroundColor: Colors.blue.shade800,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Bouton Promos
+                  SizedBox(
+                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.local_offer),
+                      label: const Text("Promos"),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        listener._showPromotionsList(context, shopId, barName);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.purple.shade100,
+                        foregroundColor: Colors.purple.shade800,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Bouton Créer une promo (conditionnel)
+                  StreamBuilder<User?>(
+                    stream: FirebaseAuth.instance.authStateChanges(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data != null) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SizedBox(
+                            width: double.infinity, // Assure que le bouton prend toute la largeur
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.add_circle),
+                              label: const Text("Ajouter une promo"),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                listener._showCreatePromotionDialog(context, shopId, barName);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.pink.shade100,
+                                foregroundColor: Colors.pink.shade800,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      } else {
+                        return const SizedBox.shrink();
+                      }
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -950,7 +1207,7 @@ class _CustomMapState extends State<CustomMap> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "Filter Categories",
+                  "Filtrer les catégories",
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),
@@ -974,7 +1231,7 @@ class _CustomMapState extends State<CustomMap> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text("Apply Filters"),
+                    child: const Text("Appliquer les filtres"),
                   ),
                 ),
               ],
@@ -986,9 +1243,11 @@ class _CustomMapState extends State<CustomMap> {
   );
   }
 
+  // Modified to reset the map view when no specific bar is targeted
   void _onMapCreated(MapboxMap map) async {
     setState(() => mapboxMap = map);
 
+    // Default camera position (center of Louvain-la-Neuve)
     mapboxMap?.setCamera(CameraOptions(
       center: Point(coordinates: Position(4.6118, 50.6666)),
       zoom: 14,
@@ -1017,6 +1276,11 @@ class _CustomMapState extends State<CustomMap> {
     // Check if we need to focus on a specific bar
     _focusOnBarIfReady();
   }
+  
+  // Add a method to reset the focused bars (call this when you want to enable refocusing)
+  static void resetFocusedBars() {
+    _focusedBars.clear();
+  }
 
   Future<void> _filterMarkers() async {
     await pointAnnotationManager?.deleteAll();
@@ -1028,29 +1292,37 @@ class _CustomMapState extends State<CustomMap> {
     _addMarkers(filteredMarkers);
   }
 
+  // Replace the existing _addMarkers method with this updated version:
   Future<void> _addMarkers(List<MarkerInfo> markers) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null){
       logger.d('Currently logged in as : ${currentUser.email}');
     }
-    final ByteData bytesBar = await rootBundle.load('assets/image/pin_rouge.png');
-    final ByteData bytesRestaurant = await rootBundle.load('assets/image/resto.jpg');
+    final ByteData bytesBar = await rootBundle.load('assets/image/beer2.png');
+    final ByteData bytesRestaurant = await rootBundle.load('assets/image/resto2.png');
 
     final Uint8List imageBar = bytesBar.buffer.asUint8List();
     final Uint8List imageRestaurant = bytesRestaurant.buffer.asUint8List();
 
     for (final marker in markers) {
       Uint8List icon = imageBar;
+      double iconSize = 0.2;
+      
       if (marker.type == "restaurant"){
           icon = imageRestaurant;
+          iconSize = 0.35;
       }
+      
       await pointAnnotationManager?.create(PointAnnotationOptions(
         geometry: Point(coordinates: Position(marker.longitude, marker.latitude)),
         textField: marker.name,
-        textSize: 14,
-        iconSize: 1.5,
+        textSize: 12,
+        textOffset: [0, 1],
+        iconSize: iconSize,
         image: icon,
         textColor: Colors.black.toARGB32(),
+        textHaloColor: Colors.white.toARGB32(),
+        textHaloWidth: 1.0,
       ));
     }
   }
