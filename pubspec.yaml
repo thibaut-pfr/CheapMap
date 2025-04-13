@@ -24,6 +24,11 @@ dependencies:
   #latlong2 : ^0.9.1
   mapbox_maps_flutter: ^2.0.0
   cupertino_icons: ^1.0.8
+  google_sign_in: ^6.1.0
+  flutter_facebook_auth: ^6.0.0
+  url_launcher: ^6.0.9
+
+
 
 dev_dependencies:
   flutter_test:
@@ -58,5 +63,7 @@ flutter:
     - assets/image/delices.jpg
     - assets/image/delices2.jpg
     - assets/image/restaurant.png
+    - assets/google.png
+    - assets/facebook.png
 
 

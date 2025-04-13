@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 final logger = Logger();
 class CustomMap extends StatefulWidget {
   final String? initialBarName;
@@ -145,10 +147,20 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
               child: const Text("Close"),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Directions to $markerName")));
-              },
+              onPressed: () async {
+              Navigator.of(context).pop();
+              final lat = annotation.geometry.coordinates.lat;
+              final lon = annotation.geometry.coordinates.lng;
+              final googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lon&travelmode=walking';
+
+              if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
+                await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Could not launch Google Maps")),
+                );
+              }
+            },
               child: const Text("Get Directions"),
             ),
             TextButton(
@@ -187,7 +199,6 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
 
     return true;
   }
-
   void _showCreatePromotionDialog(BuildContext context, String shopId, String shopName) {
     final titleController = TextEditingController();
     final descriptionController = TextEditingController();

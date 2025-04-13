@@ -1,325 +1,173 @@
-import 'package:cheap_map/register_file.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:logger/logger.dart';
-import 'package:cheap_map/main.dart';
-final logger = Logger();
-class LoginPage extends StatefulWidget {
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Importation de FirebaseAuth
+import 'home_page.dart';
+import 'map.dart'; // Page de la carte
+import 'third_page.dart'; // Connexion avec email
+import 'main.dart';
+
+class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
-  @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-  bool _isLoading = false; // Pour afficher un loader pendant la connexion
-
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  Future<void> _login() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
-      logger.d('Login started');
-      try {
-        // Connexion à Firebase
-        UserCredential userCredential = await _auth.signInWithEmailAndPassword(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
-              User? user = userCredential.user;
-      if (user != null) {
-        logger.d('User logged in successfully!');
-        logger.d('User UID: ${user.uid}');
-        logger.d('Email: ${user.email}');
-        logger.d('Email verified: ${user.emailVerified}');
-        logger.d('Display name: ${user.displayName}');
-        logger.d('Last sign-in: ${user.metadata.lastSignInTime}');
-      }
-
-        // Si la connexion réussit, rediriger vers une autre page
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Connexion réussie !')),
-        );
-
-        // Exemple : Naviguer vers la page d'accueil
-        Navigator.pushReplacement(
-          context
-        , MaterialPageRoute(builder: (_) => MyApp()));
-
-      } on FirebaseAuthException catch (e) {
-        String errorMessage = "Erreur inconnue";
-        if (e.code == 'user-not-found') {
-          errorMessage = 'Aucun utilisateur trouvé pour cet email.';
-        } else if (e.code == 'wrong-password') {
-          errorMessage = 'Mot de passe incorrect.';
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
-      }
-
-      setState(() => _isLoading = false);
-    }
-  }
-
-  // Fonction pour réinitialiser le mot de passe
-  Future<void> _resetPassword() async {
-    String email = _emailController.text;
-
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez entrer un email')),
-      );
-      return;
-    }
-
+  // Méthode de connexion avec Google
+  Future<void> _signInWithGoogle(BuildContext context) async {
     try {
-      await _auth.sendPasswordResetEmail(email: email);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Un e-mail de réinitialisation a été envoyé')),
-      );
-    } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur : ${e.message}')),
-      );
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) return;
+      _navigateToMainScreen(context);
+    } catch (e) {
+      print('Erreur Google : $e');
     }
   }
 
-  @override
-Widget build(BuildContext context) {
-  // Get current user
-  User? currentUser = FirebaseAuth.instance.currentUser;
-  
-  // If user is logged in, show account info
-  if (currentUser != null) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Mon compte'),
-        backgroundColor: Color(0xFF673AB7),
-        elevation: 0,
+  // Méthode de connexion avec Facebook
+  Future<void> _signInWithFacebook(BuildContext context) async {
+    try {
+      final result = await FacebookAuth.instance.login();
+      if (result.status == LoginStatus.success) {
+        _navigateToMainScreen(context);
+      } else {
+        print('Erreur Facebook : ${result.message}');
+      }
+    } catch (e) {
+      print('Erreur Facebook : $e');
+    }
+  }
+
+  // Afficher une bulle de notification en haut à droite
+  void _showBubblePopup(BuildContext context) {
+    OverlayEntry overlayEntry;
+    overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        top: 120, // Position en haut
+        right: 20, // Aligné à droite
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 5),
+              ],
+            ),
+            child: const Text(
+              'Bienvenue ! 🎉',
+              style: TextStyle(color: Colors.black, fontSize: 16),
+            ),
+          ),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // User profile icon
-            Icon(
-              Icons.account_circle,
-              size: 100,
-              color: Color(0xFF673AB7),
-            ),
-            const SizedBox(height: 20),
-            
-            // User email
-            Text(
-              'Connecté en tant que:',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+    );
+
+    Overlay.of(context).insert(overlayEntry);
+
+    // Retirer la bulle après 3 secondes
+    Future.delayed(const Duration(seconds: 3), () {
+      overlayEntry.remove();
+    });
+  }
+
+  // Redirection vers l'écran principal avec le menu visible
+  void _navigateToMainScreen(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const HomePage()),
+    ).then((_) {
+      // S'assurer que le popup s'affiche après la navigation
+      Future.delayed(const Duration(milliseconds: 500), () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _showBubblePopup(context);
+        });
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Vérification de l'état de l'utilisateur
+    final User? user = FirebaseAuth.instance.currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Se connecter'),
+        backgroundColor: Color(0xFF673AB7),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Affichage de l'email de l'utilisateur si connecté
+              if (user != null)
+                Text(
+                  'Connecté en tant que : ${user.email}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+              if (user==null)
+                Text(
+                  'Connecté en tant que : pas connecté',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+              const SizedBox(height: 30),
+              const Text(
+                'Se connecter',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              currentUser.email ?? 'No email',
-              style: TextStyle(
-                fontSize: 16,
+              const SizedBox(height: 30),
+              // Bouton Google
+              ElevatedButton.icon(
+                onPressed: () => _signInWithGoogle(context),
+                icon: Image.asset('assets/google.png', height: 30),
+                label: const Text('Se connecter avec Google'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                  elevation: 3,
+                ),
               ),
-            ),
-            const SizedBox(height: 30),
-            
-            // Logout button
-            ElevatedButton(
-              onPressed: () async {
-                final currentContext = context;
-                await FirebaseAuth.instance.signOut();
-                // Optional: Add a snackbar to confirm logout
-                if (!mounted) return;
-                ScaffoldMessenger.of(currentContext).showSnackBar(
-                  SnackBar(content: Text('Déconnexion réussie')),
-                );
-                Navigator.pushReplacement(
-                  currentContext, 
-                  MaterialPageRoute(builder: (_) => MyApp()),
+              const SizedBox(height: 20),
+              // Bouton Facebook
+              ElevatedButton.icon(
+                onPressed: () => _signInWithFacebook(context),
+                icon: Image.asset('assets/facebook.png', height: 30),
+                label: const Text('Se connecter avec Facebook'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                  elevation: 3,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Bouton Email
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ThirdPage()),
                   );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF673AB7),
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white60,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                  elevation: 3,
                 ),
+                child: const Text('Se connecter avec Email'),
               ),
-              child: const Text(
-                'Se déconnecter',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-  
-  // If user is not logged in, show login form
-  return Scaffold(
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      title: const Text('Connexion'),
-      backgroundColor: Color(0xFF673AB7),
-      elevation: 0,
-    ),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Titre principal
-          Text(
-            'Bienvenue sur l\'application',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 30),
-
-          // Formulaire de connexion
-          Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                // Champ Email
-                TextFormField(
-                  controller: _emailController,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: Color(0xFF673AB7)),
-                    ),
-                    prefixIcon: Icon(Icons.email),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez entrer un email';
-                    }
-                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                      return 'Email invalide';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-
-                // Champ Mot de passe
-                TextFormField(
-                  controller: _passwordController,
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: Color(0xFF673AB7)),
-                    ),
-                    prefixIcon: Icon(Icons.lock),
-                  ),
-                  obscureText: true,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez entrer un mot de passe';
-                    }
-                    if (value.length < 6) {
-                      return 'Le mot de passe doit contenir au moins 6 caractères';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 30),
-
-                // Bouton Connexion avec Loader
-                _isLoading
-                    ? const CircularProgressIndicator()
-                    : ElevatedButton(
-                  onPressed: _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFF673AB7),
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Se connecter',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Lien pour s'inscrire
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const RegisterPage()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFF673AB7),
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Créer un compte',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Lien pour mot de passe oublié
-                ElevatedButton(
-                  onPressed: _resetPassword,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFF673AB7),
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Mot de passe oublié ?',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
 }
