@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:logger/logger.dart';
+
+final logger = Logger();
 
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToMap;
   final VoidCallback? onNavigateToPlans;
   final Function(String barName)? onNavigateToBarDetails;
-
   const HomePage({
     super.key, 
     this.onNavigateToMap, 
     this.onNavigateToPlans,
     this.onNavigateToBarDetails,
   });
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -24,49 +26,47 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   int _currentPage = 0;
   Timer? _autoScrollTimer;
   
-  // Mock data for popular bars - in a real app, this would come from a database
-  final List<Map<String, dynamic>> _popularBars = [
-    {
-      'name': 'Dude',
-      'upvotes': 245,
-      'downvotes': 32,
-      'description': 'Happy hour tous les jours de 17h à 19h',
+  // For Firebase data
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _popularBars = [];
+  
+  // Map of bar names to their images and colors
+  final Map<String, Map<String, dynamic>> _barDetails = {
+    'Dude': {
       'image': 'assets/image/dude.jpg',
       'color': Color(0xFFFF5252),
     },
-    {
-      'name': 'Beer Bar',
-      'upvotes': 189,
-      'downvotes': 25,
-      'description': 'Découvrez notre nouvelle bière artisanale',
-      'image': 'assets/image/beer_bar.jpg',
-      'color': Color(0xFF42A5F5),
-    },
-    {
-      'name': 'Brasse Temps',
-      'upvotes': 172,
-      'downvotes': 18,
-      'description': 'Soirée quiz tous les mercredis',
-      'image': 'assets/image/brasse_temps.jpg',
-      'color': Color(0xFFFFB300),
-    },
-    {
-      'name': 'Good News',
-      'upvotes': 156,
-      'downvotes': 22,
-      'description': 'Réduction étudiante le jeudi soir',
+    'Good News': {
       'image': 'assets/image/good_news.jpg',
       'color': Color(0xFF66BB6A),
     },
-    {
-      'name': 'Ginette',
-      'upvotes': 143,
-      'downvotes': 15,
-      'description': 'Cocktails artisanaux à -30% le weekend',
+    'Beer Bar': {
+      'image': 'assets/image/beer_bar.jpg',
+      'color': Color(0xFF42A5F5),
+    },
+    'Brasse Temps': {
+      'image': 'assets/image/brasse_temps.jpg',
+      'color': Color(0xFFFFB300),
+    },
+    'Ginette': {
       'image': 'assets/image/ginette.jpg',
       'color': Color(0xFFAB47BC),
     },
-  ];
+    'Delices': {
+      'image': 'assets/image/delices.jpg',
+      'color': Color(0xFF9C27B0),
+    },
+  };
+
+  // Map shop IDs to names (from map.dart)
+  final Map<String, String> _shopIdToName = {
+    'dude_id': 'Dude',
+    'goodnews_id': 'Good News',
+    'beerbar_id': 'Beer Bar',
+    'brasstemps_id': 'Brasse Temps',
+    'ginette_id': 'Ginette',
+    'delices_id': 'Delices',
+  };
 
   @override
   void initState() {
@@ -78,21 +78,109 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       });
     });
     
+    // Fetch data from Firebase
+    _fetchTopPromotions();
+    
     // Page transition timer for auto-scrolling promotions
     _pageController.addListener(() {
-      int next = _pageController.page!.round();
+      if (!_pageController.hasClients) return;
+      
+      int next = _pageController.page?.round() ?? 0;
       if (_currentPage != next) {
         setState(() {
           _currentPage = next;
         });
       }
     });
-    
-    // Auto-scroll carousel
-    _startAutoScroll();
+  }
+  
+  // Fetch top promotions from Firebase
+  Future<void> _fetchTopPromotions() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Get all promotions from Firebase
+      final promotionsSnapshot = await FirebaseFirestore.instance
+          .collection('promotions')
+          .get();
+      
+      // Process and calculate ratio for each promotion
+      final List<Map<String, dynamic>> allPromotions = [];
+      
+      for (var doc in promotionsSnapshot.docs) {
+        final data = doc.data();
+        final shopId = data['id_shop'] as String?;
+        
+        // Skip if no shopId or can't map to a name
+        if (shopId == null || !_shopIdToName.containsKey(shopId)) {
+          continue;
+        }
+        
+        final shopName = _shopIdToName[shopId]!;
+        final likes = data['like'] as int? ?? 0;
+        final dislikes = data['dislike'] as int? ?? 0;
+        final title = data['title'] as String? ?? 'No Title';
+        final description = data['description'] as String? ?? 'No Description';
+        
+        // Calculate a ratio (avoid division by zero)
+        // Higher ratio = better promotion
+        double ratio;
+        if (likes + dislikes == 0) {
+          ratio = 0; // No votes yet
+        } else if (dislikes == 0) {
+          ratio = likes * 2.0; // All likes, no dislikes (extra boost)
+        } else {
+          ratio = likes / (likes + dislikes);
+        }
+        
+        // Get bar image and color from our mapping
+        final barImage = _barDetails[shopName]?['image'] as String? ?? 'assets/image/default_bar.jpg';
+        final barColor = _barDetails[shopName]?['color'] as Color? ?? Color(0xFF9E9E9E);
+        
+        allPromotions.add({
+          'name': shopName, 
+          'upvotes': likes,
+          'downvotes': dislikes,
+          'ratio': ratio,
+          'title': title,
+          'description': description,
+          'image': barImage,
+          'color': barColor,
+          'promotionId': doc.id,
+        });
+      }
+      
+      // Sort by ratio (highest first)
+      allPromotions.sort((a, b) => (b['ratio'] as double).compareTo(a['ratio'] as double));
+      
+      // Take only top 3
+      final topPromotions = allPromotions.take(3).toList();
+      
+      // Update state
+      setState(() {
+        _popularBars = topPromotions;
+        _isLoading = false;
+      });
+      
+      // Start auto-scroll if we have promotions
+      if (_popularBars.isNotEmpty) {
+        _startAutoScroll();
+      }
+      
+      logger.d('Loaded ${_popularBars.length} top promotions');
+      
+    } catch (e) {
+      logger.e('Error fetching promotions: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
   
   void _startAutoScroll() {
+    _autoScrollTimer?.cancel();
     _autoScrollTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (_pageController.hasClients) {
         if (_currentPage < _popularBars.length - 1) {
@@ -118,7 +206,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _autoScrollTimer?.cancel();
     super.dispose();
   }
-
+  
   void _navigateToBarOnMap(String barName) {
     if (widget.onNavigateToBarDetails != null) {
       widget.onNavigateToBarDetails!(barName);
@@ -281,7 +369,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           Icon(Icons.local_fire_department, color: Colors.orange.shade700),
                           const SizedBox(width: 10),
                           Text(
-                            'Promotions populaires',
+                            'Top 3 Promotions',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -298,7 +386,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   ),
                   const SizedBox(height: 5),
                   const Text(
-                    'Les offres les plus appréciées par la communauté',
+                    'Les offres les mieux notées par la communauté',
                     style: TextStyle(fontSize: 14, color: Colors.grey),
                   ),
                 ],
@@ -312,40 +400,60 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               height: 300,
               color: Colors.grey.shade50,
               padding: const EdgeInsets.only(bottom: 20),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: _popularBars.length,
-                      itemBuilder: (context, index) {
-                        final bar = _popularBars[index];
-                        return _buildPromotionCard(bar);
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  // Page indicator dots
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      _popularBars.length,
-                      (index) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        height: 8,
-                        width: _currentPage == index ? 24 : 8,
-                        decoration: BoxDecoration(
-                          color: _currentPage == index 
-                            ? Colors.deepPurple.shade700
-                            : Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+              child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _popularBars.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.info_outline, size: 50, color: Colors.grey.shade400),
+                          const SizedBox(height: 15),
+                          const Text(
+                            'Aucune promotion disponible pour le moment',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                          TextButton(
+                            onPressed: _fetchTopPromotions,
+                            child: const Text('Rafraîchir'),
+                          ),
+                        ],
                       ),
+                    )
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: PageView.builder(
+                            controller: _pageController,
+                            itemCount: _popularBars.length,
+                            itemBuilder: (context, index) {
+                              final bar = _popularBars[index];
+                              return _buildPromotionCard(bar);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Page indicator dots
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            _popularBars.length,
+                            (index) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              height: 8,
+                              width: _currentPage == index ? 24 : 8,
+                              decoration: BoxDecoration(
+                                color: _currentPage == index 
+                                  ? Colors.deepPurple.shade700
+                                  : Colors.grey.shade300,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
           
@@ -421,56 +529,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  Widget _buildFeatureItem({required IconData icon, required String title, required String description}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.deepPurple.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: Colors.deepPurple, size: 20),
-          ),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPromotionCard(Map<String, dynamic> bar) {
+  Widget _buildPromotionCard(Map<String, dynamic> promo) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: (bar['color'] as Color).withOpacity(0.2),
+            color: (promo['color'] as Color).withOpacity(0.2),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -482,7 +548,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         clipBehavior: Clip.antiAlias,
         elevation: 0,
         child: InkWell(
-          onTap: () => _navigateToBarOnMap(bar['name']), // This is the key line
+          onTap: () => _navigateToBarOnMap(promo['name']), // Navigate to map with this bar
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -491,7 +557,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 child: Container(
                   decoration: BoxDecoration(
                     image: DecorationImage(
-                      image: AssetImage(bar['image']),
+                      image: AssetImage(promo['image']),
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -510,6 +576,26 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           ),
                         ),
                       ),
+                      // Promotion title
+                      Positioned(
+                        top: 12,
+                        left: 15,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: (promo['color'] as Color).withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Text(
+                            promo['title'],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
                       // Bar name and voting controls
                       Positioned(
                         bottom: 12,
@@ -519,7 +605,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              bar['name'],
+                              promo['name'],
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 22,
@@ -542,7 +628,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                       const Icon(Icons.thumb_up, color: Colors.white, size: 16),
                                       const SizedBox(width: 4),
                                       Text(
-                                        bar['upvotes'].toString(),
+                                        promo['upvotes'].toString(),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -557,7 +643,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                       const Icon(Icons.thumb_down, color: Colors.white, size: 16),
                                       const SizedBox(width: 4),
                                       Text(
-                                        bar['downvotes'].toString(),
+                                        promo['downvotes'].toString(),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -585,7 +671,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             children: [
                               const Icon(Icons.map, color: Colors.white, size: 14),
                               const SizedBox(width: 4),
-                              Text(
+                              const Text(
                                 'Voir sur la carte',
                                 style: TextStyle(
                                   color: Colors.white,
@@ -606,11 +692,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
                 child: Row(
                   children: [
-                    Icon(Icons.local_offer_outlined, color: bar['color'], size: 18),
+                    Icon(Icons.local_offer_outlined, color: promo['color'], size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        bar['description'],
+                        promo['description'],
                         style: const TextStyle(fontSize: 14),
                       ),
                     ),
@@ -624,7 +710,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
   
-  void _showBarDetails(Map<String, dynamic> bar) {
+  void _showBarDetails(Map<String, dynamic> promo) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -648,7 +734,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   width: double.infinity,
                   decoration: BoxDecoration(
                     image: DecorationImage(
-                      image: AssetImage(bar['image']),
+                      image: AssetImage(promo['image']),
                       fit: BoxFit.cover,
                     ),
                     borderRadius: const BorderRadius.only(
@@ -671,6 +757,26 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     ),
                   ),
                 ),
+                // Promotion title
+                Positioned(
+                  top: 15,
+                  left: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: (promo['color'] as Color).withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      promo['title'],
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
                 // Bar name and thumbs up/down
                 Positioned(
                   bottom: 15,
@@ -686,7 +792,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          bar['name'],
+                          promo['name'],
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -707,7 +813,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                   const Icon(Icons.thumb_up, color: Colors.white, size: 18),
                                   const SizedBox(width: 5),
                                   Text(
-                                    bar['upvotes'].toString(),
+                                    promo['upvotes'].toString(),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
@@ -729,7 +835,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                   const Icon(Icons.thumb_down, color: Colors.white, size: 18),
                                   const SizedBox(width: 5),
                                   Text(
-                                    bar['downvotes'].toString(),
+                                    promo['downvotes'].toString(),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
@@ -757,24 +863,24 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: bar['color'].withOpacity(0.1),
+                        color: promo['color'].withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: bar['color'].withOpacity(0.3),
+                          color: promo['color'].withOpacity(0.3),
                           width: 1,
                         ),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.local_offer_outlined, color: bar['color']),
+                          Icon(Icons.local_offer_outlined, color: promo['color']),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              bar['description'],
+                              promo['description'],
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: bar['color'],
+                                color: promo['color'],
                               ),
                             ),
                           ),
@@ -828,7 +934,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             label: const Text('Itinéraire'),
                             onPressed: () {
                               Navigator.pop(context);
-                              _navigateToBarOnMap(bar['name']);
+                              _navigateToBarOnMap(promo['name']);
                             },
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -843,7 +949,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             onPressed: widget.onNavigateToPlans,
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 12),
-                              backgroundColor: bar['color'],
+                              backgroundColor: promo['color'],
                             ),
                           ),
                         ),
@@ -855,6 +961,48 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureItem({required IconData icon, required String title, required String description}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.deepPurple.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: Colors.deepPurple, size: 20),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
