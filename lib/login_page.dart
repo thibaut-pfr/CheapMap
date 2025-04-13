@@ -136,11 +136,17 @@ Widget build(BuildContext context) {
             // Logout button
             ElevatedButton(
               onPressed: () async {
+                final currentContext = context;
                 await FirebaseAuth.instance.signOut();
                 // Optional: Add a snackbar to confirm logout
-                ScaffoldMessenger.of(context).showSnackBar(
+                if (!mounted) return;
+                ScaffoldMessenger.of(currentContext).showSnackBar(
                   SnackBar(content: Text('Déconnexion réussie')),
                 );
+                Navigator.pushReplacement(
+                  currentContext, 
+                  MaterialPageRoute(builder: (_) => MyApp()),
+                  );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(0xFF673AB7),
