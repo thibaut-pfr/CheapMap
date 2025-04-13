@@ -8,12 +8,10 @@ build_android:
   stage: build
   variables:
     GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3g -Dhttp.socketTimeout=60000 -Dhttp.connectionTimeout=60000"
-
   before_script:
-    # Test network connectivity
     - ping -c 4 8.8.8.8 || echo "Network ping failed but continuing"
     - echo "Testing internet access..."
-    - curl -s https://www.google.com > /dev/null || echo "Warning: Internet connectivity issue detected"
+
     - mkdir -p ~/.gradle
     - echo "org.gradle.jvmargs=-Xmx3g -XX:MaxPermSize=512m -XX:+HeapDumpOnOutOfMemoryError" > ~/.gradle/gradle.properties
     - echo "org.gradle.parallel=true" >> ~/.gradle/gradle.properties
