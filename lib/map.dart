@@ -6,12 +6,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
 final logger = Logger();
 class CustomMap extends StatefulWidget {
-  const CustomMap({super.key});
+  final String? initialBarName;
+
+  const CustomMap({
+    super.key,
+    this.initialBarName,
+  });
 
   @override
   State<CustomMap> createState() => _CustomMapState();
-
- 
 }
 
 class MarkerInfo {
@@ -147,24 +150,38 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
 }
 
 class _CustomMapState extends State<CustomMap> {
-  static  final String mapboxAccessToken = dotenv.get("MAPBOX_ACCESS_TOKEN");
+  static final String mapboxAccessToken = dotenv.get("MAPBOX_ACCESS_TOKEN");
 
   MapboxMap? mapboxMap;
   PointAnnotationManager? pointAnnotationManager;
   List<MarkerInfo> allMarkers = [];
-  List <String> availableCategories = [];
-  Map<String,bool> selectedCategories = {};
- 
-
+  List<String> availableCategories = [];
+  Map<String, bool> selectedCategories = {};
+  String? barToFocus;
 
   @override
   void initState() {
-    
     super.initState();
+    
+    // Store the bar to focus if provided
+    barToFocus = widget.initialBarName;
+    
     _initializeData();
   }
-  void _initializeData(){
-      allMarkers = [
+  
+  @override
+  void didUpdateWidget(CustomMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // If the initial bar name changes, update focus
+    if (widget.initialBarName != oldWidget.initialBarName && widget.initialBarName != null) {
+      barToFocus = widget.initialBarName;
+      _focusOnBarIfReady();
+    }
+  }
+
+  void _initializeData() {
+    allMarkers = [
       MarkerInfo(4.619127, 50.667955, "Dude", "bar"),
       MarkerInfo(4.617824, 50.668206, "Good News", "bar"),
       MarkerInfo(4.613844, 50.669159, "Beer Bar", "bar"),
@@ -173,37 +190,166 @@ class _CustomMapState extends State<CustomMap> {
       MarkerInfo(4.6148396, 50.6693556, "Delices", "restaurant"),
     ];
 
-    availableCategories = allMarkers.map((m)=>m.type).toSet().toList();
+    availableCategories = allMarkers.map((m) => m.type).toSet().toList();
     selectedCategories = {
-      for (var category in availableCategories) category:true,
+      for (var category in availableCategories) category: true,
     };
-    if (mapboxMap != null){
+    if (mapboxMap != null) {
       _filterMarkers();
+      _focusOnBarIfReady();
     }
   }
+  
+  // New method to focus on a bar by name
+  void _focusOnBarIfReady() {
+    if (mapboxMap != null && barToFocus != null) {
+      // Find marker with matching name
+      final marker = allMarkers.firstWhere(
+        (marker) => marker.name == barToFocus,
+        orElse: () => allMarkers.first,
+      );
+      
+      // Center the map on that marker
+      mapboxMap!.setCamera(
+        CameraOptions(
+          center: Point(coordinates: Position(marker.longitude, marker.latitude)),
+          zoom: 16.0,
+          bearing: 0,
+          pitch: 45,
+        ),
+      );
+      
+      // Add a small delay before showing the popup to ensure the map is ready
+      Future.delayed(const Duration(milliseconds: 300), () {
+        _showBarInfoDialog(marker.name);
+      });
+      
+      // Clear the focus so it only happens once
+      barToFocus = null;
+    }
+  }
+  
+  // New method to show the bar info dialog
+  void _showBarInfoDialog(String barName) {
+    final listener = MyPointAnnotationClickListener(context);
+    final description = listener.markerDescriptions[barName] ?? "No information available.";
+    final imageList = listener.markerImages[barName];
+    
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final PageController pageController = PageController();
+        final ValueNotifier<int> currentPageNotifier = ValueNotifier<int>(0);
+
+        return AlertDialog(
+          title: Text(barName),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (imageList != null && imageList.isNotEmpty)
+                  Column(
+                    children: [
+                      Container(
+                        height: 150,
+                        width: double.maxFinite,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: PageView.builder(
+                            controller: pageController,
+                            itemCount: imageList.length,
+                            onPageChanged: (index) {
+                              currentPageNotifier.value = index;
+                            },
+                            itemBuilder: (context, index) {
+                              return Image.asset(
+                                imageList[index],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Center(child: Icon(Icons.broken_image, size: 40));
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ValueListenableBuilder<int>(
+                        valueListenable: currentPageNotifier,
+                        builder: (context, currentPage, _) {
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              imageList.length,
+                              (index) => Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: currentPage == index ? Theme.of(context).primaryColor : Colors.grey.shade300,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                Text(description),
+                const SizedBox(height: 16),
+                const Text("Address: University area, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("Close"),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Directions to $barName")));
+              },
+              child: const Text("Get Directions"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     MapboxOptions.setAccessToken(mapboxAccessToken);
 
     return Scaffold(
       appBar: AppBar(
-        title : const Text("Map View"),
-        actions : [
+        title: const Text("Map View"),
+        actions: [
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: _showSearchDialog,
           )
         ]
       ),
-      body : Stack(
+      body: Stack(
         children: [
           MapWidget(onMapCreated: _onMapCreated),
         ],
       )
-      );
+    );
   }
+
   void _showSearchDialog() {
-  showModalBottomSheet(
+    showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     builder: (BuildContext context) {
@@ -250,9 +396,10 @@ class _CustomMapState extends State<CustomMap> {
       );
     },
   );
-}
+  }
+
   void _onMapCreated(MapboxMap map) async {
-    setState(()=> mapboxMap=map);
+    setState(() => mapboxMap = map);
 
     mapboxMap?.setCamera(CameraOptions(
       center: Point(coordinates: Position(4.6118, 50.6666)),
@@ -278,8 +425,12 @@ class _CustomMapState extends State<CustomMap> {
     }
 
     _filterMarkers();
+    
+    // Check if we need to focus on a specific bar
+    _focusOnBarIfReady();
   }
-  Future<void> _filterMarkers() async{
+
+  Future<void> _filterMarkers() async {
     await pointAnnotationManager?.deleteAll();
 
     final filteredMarkers = allMarkers.where((marker){
@@ -288,6 +439,7 @@ class _CustomMapState extends State<CustomMap> {
 
     _addMarkers(filteredMarkers);
   }
+
   Future<void> _addMarkers(List<MarkerInfo> markers) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null){
