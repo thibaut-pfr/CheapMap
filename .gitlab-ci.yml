@@ -4,7 +4,7 @@ notify_commit:
     - if: $CI_COMMIT_BRANCH
 
 build_android:
-  image: ghcr.io/cirruslabs/flutter:stable
+  image: instrumentisto/flutter
   stage: build
   before_script:
     - export GRADLE_USER_HOME=`pwd`/.gradle  # Set Gradle home
