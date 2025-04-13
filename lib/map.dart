@@ -44,6 +44,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Ginette": ["assets/image/ginette.jpg"],
     "Delices" : ["assets/image/delices.jpg", "assets/image/delices2.jpg"],
   };
+// test pipeline
 
   @override
   bool onPointAnnotationClick(PointAnnotation annotation) {
