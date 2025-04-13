@@ -792,6 +792,7 @@ class _CustomMapState extends State<CustomMap> {
     final listener = MyPointAnnotationClickListener(context);
     final description = listener.markerDescriptions[barName] ?? "No information available.";
     final imageList = listener.markerImages[barName];
+    final shopId = listener.shopIds[barName] ?? "unknown_id";
     
     showDialog(
       context: context,
@@ -877,6 +878,35 @@ class _CustomMapState extends State<CustomMap> {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Directions to $barName")));
               },
               child: const Text("Get Directions"),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                listener._showPromotionsList(context, shopId, barName);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+              ),
+              child: const Text("View Promotions"),
+            ),
+            StreamBuilder<User?>(
+              stream: FirebaseAuth.instance.authStateChanges(),
+              builder: (context, snapshot) {
+                if (snapshot.hasData && snapshot.data != null) {
+                  return TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      listener._showCreatePromotionDialog(context, shopId, barName);
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.pink,
+                    ),
+                    child: const Text("Create Promotion"),
+                  );
+                } else {
+                  return const SizedBox.shrink();
+                }
+              },
             ),
           ],
         );
@@ -1025,3 +1055,4 @@ class _CustomMapState extends State<CustomMap> {
     }
   }
 }
+
