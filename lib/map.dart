@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 final logger = Logger();
 class CustomMap extends StatefulWidget {
   const CustomMap({super.key});
@@ -44,13 +46,22 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Ginette": ["assets/image/ginette.jpg"],
     "Delices" : ["assets/image/delices.jpg", "assets/image/delices2.jpg"],
   };
-// test pipeline
+
+  final Map<String, String> shopIds = {
+    "Dude": "dude_id",
+    "Good News": "goodnews_id",
+    "Beer Bar": "beerbar_id",
+    "Brasse Temps": "brasstemps_id",
+    "Ginette": "ginette_id",
+    "Delices": "delices_id",
+  };
 
   @override
   bool onPointAnnotationClick(PointAnnotation annotation) {
     final markerName = annotation.textField ?? "Unknown";
     final description = markerDescriptions[markerName] ?? "No information available.";
     final imageList = markerImages[markerName];
+    final shopId = shopIds[markerName] ?? "unknown_id";
 
     showDialog(
       context: context,
@@ -137,12 +148,559 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
               },
               child: const Text("Get Directions"),
             ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _showPromotionsList(context, shopId, markerName);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+              ),
+              child: const Text("View Promotions"),
+            ),
+            StreamBuilder<User?>(
+              stream: FirebaseAuth.instance.authStateChanges(),
+              builder: (context, snapshot) {
+                if (snapshot.hasData && snapshot.data != null) {
+                  return TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      _showCreatePromotionDialog(context, shopId, markerName);
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.pink,
+                    ),
+                    child: const Text("Create Promotion"),
+                  );
+                } else {
+                  return const SizedBox.shrink();
+                }
+              },
+            ),
           ],
         );
       },
     );
 
     return true;
+  }
+
+  void _showCreatePromotionDialog(BuildContext context, String shopId, String shopName) {
+    final titleController = TextEditingController();
+    final descriptionController = TextEditingController();
+    
+    DateTime startDate = DateTime.now();
+    DateTime endDate = DateTime.now().add(const Duration(days: 7));
+    
+    final dateFormat = DateFormat('dd MMM yyyy - HH:mm');
+    
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text('Create Promotion for $shopName'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: titleController,
+                      decoration: const InputDecoration(
+                        labelText: 'Title',
+                        hintText: 'e.g., Happy Hour',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: descriptionController,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                        hintText: 'e.g., 30% off',
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ListTile(
+                      title: const Text('Start Date'),
+                      subtitle: Text(dateFormat.format(startDate)),
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: startDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        
+                        if (date != null) {
+                          final time = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay.fromDateTime(startDate),
+                          );
+                          
+                          if (time != null) {
+                            setState(() {
+                              startDate = DateTime(
+                                date.year,
+                                date.month,
+                                date.day,
+                                time.hour,
+                                time.minute,
+                              );
+                            });
+                          }
+                        }
+                      },
+                    ),
+                    ListTile(
+                      title: const Text('End Date'),
+                      subtitle: Text(dateFormat.format(endDate)),
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: endDate,
+                          firstDate: startDate,
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        
+                        if (date != null) {
+                          final time = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay.fromDateTime(endDate),
+                          );
+                          
+                          if (time != null) {
+                            setState(() {
+                              endDate = DateTime(
+                                date.year,
+                                date.month,
+                                date.day,
+                                time.hour,
+                                time.minute,
+                              );
+                            });
+                          }
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    if (titleController.text.isEmpty || descriptionController.text.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Please fill all fields')),
+                      );
+                      return;
+                    }
+                    
+                    try {
+                      await FirebaseFirestore.instance.collection('promotions').add({
+                        'title': titleController.text,
+                        'description': descriptionController.text,
+                        'id_shop': shopId,
+                        'startDate': Timestamp.fromDate(startDate),
+                        'endDate': Timestamp.fromDate(endDate),
+                        'like': 0,
+                        'dislike': 0,
+                        'createdBy': FirebaseAuth.instance.currentUser?.uid,
+                        'createdAt': Timestamp.now(),
+                      });
+                      
+                      if (context.mounted) {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Promotion created successfully!')),
+                        );
+                      }
+                    } catch (e) {
+                      logger.e('Error creating promotion: $e');
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Error creating promotion: $e')),
+                        );
+                      }
+                    }
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.pink,
+                  ),
+                  child: const Text('Create'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showPromotionsList(BuildContext context, String shopId, String shopName) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: Container(
+            width: double.maxFinite,
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.8,
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Promotions at $shopName',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('promotions')
+                        .where('id_shop', isEqualTo: shopId)
+                        .orderBy('endDate')
+                        .orderBy(FieldPath.documentId)  // Add this line to match the index
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
+                      }
+
+                      final promotions = snapshot.data?.docs ?? [];
+                      
+                      final currentTimestamp = Timestamp.now();
+                      final activePromotions = promotions.where((doc) {
+                        final data = doc.data() as Map<String, dynamic>;
+                        final endDate = data['endDate'] as Timestamp;
+                        return endDate.compareTo(currentTimestamp) > 0;
+                      }).toList();
+
+                      if (activePromotions.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'No promotions available for this location',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        itemCount: activePromotions.length,
+                        itemBuilder: (context, index) {
+                          final promotion = activePromotions[index].data() as Map<String, dynamic>;
+                          final promotionId = activePromotions[index].id;
+                          final title = promotion['title'] ?? 'No title';
+                          final description = promotion['description'] ?? '';
+                          final startDate = promotion['startDate'] as Timestamp;
+                          final endDate = promotion['endDate'] as Timestamp;
+                          final likes = promotion['like'] ?? 0;
+                          final dislikes = promotion['dislike'] ?? 0;
+
+                          final dateFormat = DateFormat('dd MMM yyyy - HH:mm');
+                          final startFormatted = dateFormat.format(startDate.toDate());
+                          final endFormatted = dateFormat.format(endDate.toDate());
+
+                          return Card(
+                            elevation: 2,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    description,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.calendar_today, size: 16),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Valid from $startFormatted to $endFormatted',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      _buildVoteButton(
+                                        context: context,
+                                        icon: Icons.thumb_up,
+                                        count: likes,
+                                        promotionId: promotionId,
+                                        isLike: true,
+                                        color: Colors.green,
+                                      ),
+                                      const SizedBox(width: 16),
+                                      _buildVoteButton(
+                                        context: context,
+                                        icon: Icons.thumb_down,
+                                        count: dislikes,
+                                        promotionId: promotionId,
+                                        isLike: false,
+                                        color: Colors.red,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildVoteButton({
+    required BuildContext context,
+    required IconData icon,
+    required int count,
+    required String promotionId,
+    required bool isLike,
+    required Color color,
+  }) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        final isLoggedIn = snapshot.hasData && snapshot.data != null;
+        final userId = snapshot.data?.uid;
+
+        return FutureBuilder<DocumentSnapshot>(
+          future: isLoggedIn
+              ? FirebaseFirestore.instance
+                  .collection('promotions')
+                  .doc(promotionId)
+                  .collection('votes')
+                  .doc(userId)
+                  .get()
+              : null,
+          builder: (context, voteSnapshot) {
+            // Check if user has already voted
+            bool hasVoted = false;
+            String? previousVote;
+            
+            if (isLoggedIn && voteSnapshot.hasData && voteSnapshot.data!.exists) {
+              final voteData = voteSnapshot.data!.data() as Map<String, dynamic>?;
+              previousVote = voteData?['vote'] as String?;
+              hasVoted = previousVote != null;
+            }
+
+            return TextButton.icon(
+              icon: Icon(
+                icon,
+                color: hasVoted && previousVote == (isLike ? 'like' : 'dislike')
+                    ? color
+                    : Colors.grey,
+              ),
+              label: Text(
+                count.toString(),
+                style: TextStyle(
+                  color: hasVoted && previousVote == (isLike ? 'like' : 'dislike')
+                      ? color
+                      : Colors.grey,
+                ),
+              ),
+              onPressed: () => _handleVote(
+                context: context,
+                isLike: isLike,
+                promotionId: promotionId,
+                hasVoted: hasVoted,
+                previousVote: previousVote,
+                currentDislikes: isLike ? null : count,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _handleVote({
+    required BuildContext context,
+    required bool isLike,
+    required String promotionId,
+    required bool hasVoted,
+    required String? previousVote,
+    int? currentDislikes,
+  }) async {
+    // Check if user is logged in
+    final user = FirebaseAuth.instance.currentUser;
+    
+    if (user == null) {
+      // Prompt user to log in
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please log in to vote on promotions'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
+    final voteType = isLike ? 'like' : 'dislike';
+    final userId = user.uid;
+    final voteRef = FirebaseFirestore.instance
+        .collection('promotions')
+        .doc(promotionId)
+        .collection('votes')
+        .doc(userId);
+    final promotionRef = FirebaseFirestore.instance
+        .collection('promotions')
+        .doc(promotionId);
+
+    try {
+      // Start a transaction to handle voting logic
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        // Get the current promotion data
+        final promotionDoc = await transaction.get(promotionRef);
+        if (!promotionDoc.exists) {
+          throw Exception('Promotion not found');
+        }
+
+        final promotionData = promotionDoc.data() as Map<String, dynamic>;
+        int likes = promotionData['like'] ?? 0;
+        int dislikes = promotionData['dislike'] ?? 0;
+
+        // If user has already voted
+        if (hasVoted) {
+          if (previousVote == voteType) {
+            // User is canceling their previous vote
+            if (isLike) {
+              likes--;
+            } else {
+              dislikes--;
+            }
+            // Delete the vote record
+            transaction.delete(voteRef);
+          } else {
+            // User is changing their vote (like to dislike or vice versa)
+            if (isLike) {
+              likes++;
+              dislikes--;
+            } else {
+              likes--;
+              dislikes++;
+            }
+            // Update the vote record
+            transaction.set(voteRef, {'vote': voteType});
+          }
+        } else {
+          // New vote
+          if (isLike) {
+            likes++;
+          } else {
+            dislikes++;
+          }
+          // Save the vote record
+          transaction.set(voteRef, {'vote': voteType});
+        }
+
+        // Update the promotion with new counts
+        transaction.update(promotionRef, {
+          'like': likes,
+          'dislike': dislikes,
+        });
+
+        // Check if promotion should be deleted (2 or more dislikes)
+        if (dislikes >= 2) {
+          // We can't delete in a transaction, so we'll return this info
+          return true; // Return true if promotion should be deleted
+        }
+        return false; // Don't delete
+      });
+
+      // Check if we need to delete the promotion (outside transaction)
+      final deletePromotion = await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final doc = await transaction.get(promotionRef);
+        if (!doc.exists) return false;
+        
+        final data = doc.data() as Map<String, dynamic>;
+        return (data['dislike'] ?? 0) >= 2;
+      });
+
+      if (deletePromotion) {
+        // Delete all votes subcollection first
+        final votesSnapshot = await FirebaseFirestore.instance
+            .collection('promotions')
+            .doc(promotionId)
+            .collection('votes')
+            .get();
+            
+        for (var doc in votesSnapshot.docs) {
+          await doc.reference.delete();
+        }
+        
+        // Then delete the promotion
+        await promotionRef.delete();
+        
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Promotion removed due to negative feedback')),
+          );
+        }
+      }
+    } catch (e) {
+      logger.e('Error handling vote: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error processing your vote: $e')),
+        );
+      }
+    }
   }
 }
 
