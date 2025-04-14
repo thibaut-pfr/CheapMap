@@ -41,6 +41,11 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Brasse Temps": "A small brewery where they make their own beer. It has a friendly, cozy feel, great for hanging out with friends.",
     "Ginette": "A cool cocktail bar where they make creative drinks. It's a nice spot for a fun night out or a special occasion.",
     "Delices" : "Délices is a cozy restaurant in Louvain-la-Neuve, offering a variety of delicious homemade dishes",
+    "High Five": "Lively café, known for its variety of coffee styles and on-site artisanal roasting.",
+    "Rabelais": "Restaurant with non-stop service and bar, featuring a well-located and pleasant terrace.",
+    "Chez Moustache": "Small local fry shop known for its affordable prices and friendly atmosphere.",
+    "Delhaize": "Central supermarket in Louvain-la-Neuve, convenient for daily grocery shopping.",
+    "Spar": "Neighborhood convenience store open every day, perfect for last-minute purchases.",
   };
 
   final Map<String, List<String>> markerImages = {
@@ -50,6 +55,11 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Brasse Temps": ["assets/image/brasse_temps.jpg", "assets/image/brasse_temps_bieres.jpg"],
     "Ginette": ["assets/image/ginette.jpg"],
     "Delices" : ["assets/image/delices.jpg", "assets/image/delices2.jpg"],
+    "High Five": ["assets/image/high_five.jpg"],
+    "Rabelais": ["assets/image/rabelais.jpg"],
+    "Chez Moustache": ["assets/image/moustache.jpg"],
+    "Delhaize": ["assets/image/delhaize.jpg"],
+    "Spar": ["assets/image/spar.jpg"],
   };
 
   final Map<String, String> shopIds = {
@@ -59,6 +69,11 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Brasse Temps": "brasstemps_id",
     "Ginette": "ginette_id",
     "Delices": "delices_id",
+    "High Five": "highfive_id",
+    "Rabelais": "rabelais_id",
+    "Chez Moustache": "moustache_id",
+    "Delhaize": "delhaize_id",
+    "Spar": "spar_id",
   };
 
   @override
@@ -757,6 +772,11 @@ class _CustomMapState extends State<CustomMap> {
       MarkerInfo(4.6165067, 50.6685565, "Brasse Temps", "bar"),
       MarkerInfo(4.6150753, 50.6696391, "Ginette", "bar"),
       MarkerInfo(4.6148396, 50.6693556, "Delices", "restaurant"),
+      MarkerInfo(4.6168677858272105,50.668429030299514, "High Five", "bar"),
+      MarkerInfo(4.613277494764232,50.668917405579826, "Rabelais", "restaurant"),
+      MarkerInfo(4.6172612542988425,50.668350671548744, "Chez Moustache", "restaurant"),
+      MarkerInfo( 4.617533893917409,50.67155710796938, "Delhaize", "bar"),
+      MarkerInfo( 4.612483261338634,50.66970004649759, "Spar", "bar"),
     ];
 
     availableCategories = allMarkers.map((m) => m.type).toSet().toList();

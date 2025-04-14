@@ -65,5 +65,10 @@ flutter:
     - assets/image/restaurant.png
     - assets/google.png
     - assets/facebook.png
+    - assets/image/delhaize.jpg
+    - assets/image/high_five.jpg
+    - assets/image/moustache.jpg
+    - assets/image/rabelais.jpg
+    - assets/image/spar.jpg
 
 
