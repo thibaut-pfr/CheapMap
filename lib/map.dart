@@ -22,6 +22,27 @@ class CustomMap extends StatefulWidget {
   @override
   State<CustomMap> createState() => _CustomMapState();
 }
+Future<void> _toggleFollow(BuildContext context, String shopId) async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return;
+
+  final followRef = FirebaseFirestore.instance
+      .collection('follows')
+      .doc('${user.uid}_$shopId');
+
+  final doc = await followRef.get();
+  if (doc.exists) {
+    await followRef.delete();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Unfollowed")));
+  } else {
+    await followRef.set({
+      'userId': user.uid,
+      'shopId': shopId,
+      'followedAt': Timestamp.now(),
+    });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Followed!")));
+  }
+}
 
 class MarkerInfo {
   final double longitude;
@@ -143,7 +164,9 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                                 height: 8,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: currentPage == index ? Theme.of(context).primaryColor : Colors.grey.shade300,
+                                  color: currentPage == index
+                                      ? Theme.of(context).primaryColor
+                                      : Colors.grey.shade300,
                                 ),
                               ),
                             ),
@@ -155,7 +178,8 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                   ),
                 Text(description),
                 const SizedBox(height: 16),
-                const Text("Adresse: Zone universitaire, Louvain-la-Neuve", style: TextStyle(fontStyle: FontStyle.italic)),
+                const Text("Adresse: Zone universitaire, Louvain-la-Neuve",
+                    style: TextStyle(fontStyle: FontStyle.italic)),
               ],
             ),
           ),
@@ -166,9 +190,8 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Bouton Fermer
                   SizedBox(
-                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    width: double.infinity,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.close),
                       label: const Text("Fermer"),
@@ -183,25 +206,19 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       ),
                     ),
                   ),
-                  
                   const SizedBox(height: 8),
-                  
-                  // Bouton Directions
                   SizedBox(
-                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    width: double.infinity,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.directions),
                       label: const Text("Directions"),
                       onPressed: () async {
                         Navigator.of(context).pop();
-                        
-                        // Get marker coordinates
                         final lat = annotation.geometry.coordinates.lat;
                         final long = annotation.geometry.coordinates.lng;
-                        
-                        // Create Google Maps URL with walking directions
-                        final String googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$long&travelmode=walking';
-                        
+                        final googleMapsUrl =
+                            'https://www.google.com/maps/dir/?api=1&destination=$lat,$long&travelmode=walking';
+
                         try {
                           if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
                             await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
@@ -230,12 +247,9 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       ),
                     ),
                   ),
-                  
                   const SizedBox(height: 8),
-                  
-                  // Bouton Promos
                   SizedBox(
-                    width: double.infinity, // Assure que le bouton prend toute la largeur
+                    width: double.infinity,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.local_offer),
                       label: const Text("Promos"),
@@ -253,33 +267,50 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       ),
                     ),
                   ),
-                  
-                  // Bouton Créer une promo (conditionnel)
+                  const SizedBox(height: 8),
                   StreamBuilder<User?>(
                     stream: FirebaseAuth.instance.authStateChanges(),
                     builder: (context, snapshot) {
                       if (snapshot.hasData && snapshot.data != null) {
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: SizedBox(
-                            width: double.infinity, // Assure que le bouton prend toute la largeur
-                            child: ElevatedButton.icon(
-                              icon: const Icon(Icons.add_circle),
-                              label: const Text("Ajouter une promo"),
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                                _showCreatePromotionDialog(context, shopId, markerName);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.pink.shade100,
-                                foregroundColor: Colors.pink.shade800,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(22),
+                        return Column(
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.favorite_border),
+                                label: const Text("Suivre / Ne plus suivre"),
+                                onPressed: () => _toggleFollow(context, shopId),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.orange.shade100,
+                                  foregroundColor: Colors.orange.shade800,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.add_circle),
+                                label: const Text("Ajouter une promo"),
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  _showCreatePromotionDialog(context, shopId, markerName);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.pink.shade100,
+                                  foregroundColor: Colors.pink.shade800,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         );
                       } else {
                         return const SizedBox.shrink();
@@ -297,15 +328,16 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     return true;
   }
 
+
   void _showCreatePromotionDialog(BuildContext context, String shopId, String shopName) {
     final titleController = TextEditingController();
     final descriptionController = TextEditingController();
-    
+
     DateTime startDate = DateTime.now();
     DateTime endDate = DateTime.now().add(const Duration(days: 7));
-    
+
     final dateFormat = DateFormat('dd MMM yyyy - HH:mm');
-    
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -343,13 +375,13 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                           firstDate: DateTime.now(),
                           lastDate: DateTime.now().add(const Duration(days: 365)),
                         );
-                        
+
                         if (date != null) {
                           final time = await showTimePicker(
                             context: context,
                             initialTime: TimeOfDay.fromDateTime(startDate),
                           );
-                          
+
                           if (time != null) {
                             setState(() {
                               startDate = DateTime(
@@ -374,13 +406,13 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                           firstDate: startDate,
                           lastDate: DateTime.now().add(const Duration(days: 365)),
                         );
-                        
+
                         if (date != null) {
                           final time = await showTimePicker(
                             context: context,
                             initialTime: TimeOfDay.fromDateTime(endDate),
                           );
-                          
+
                           if (time != null) {
                             setState(() {
                               endDate = DateTime(
@@ -411,7 +443,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       );
                       return;
                     }
-                    
+
                     try {
                       await FirebaseFirestore.instance.collection('promotions').add({
                         'title': titleController.text,
@@ -424,7 +456,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                         'createdBy': FirebaseAuth.instance.currentUser?.uid,
                         'createdAt': Timestamp.now(),
                       });
-                      
+
                       if (context.mounted) {
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -452,6 +484,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
       },
     );
   }
+
 
   void _showPromotionsList(BuildContext context, String shopId, String shopName) {
     showDialog(
@@ -503,7 +536,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                       }
 
                       final promotions = snapshot.data?.docs ?? [];
-                      
+
                       final currentTimestamp = Timestamp.now();
                       final activePromotions = promotions.where((doc) {
                         final data = doc.data() as Map<String, dynamic>;
@@ -644,7 +677,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
             // Check if user has already voted
             bool hasVoted = false;
             String? previousVote;
-            
+
             if (isLoggedIn && voteSnapshot.hasData && voteSnapshot.data!.exists) {
               final voteData = voteSnapshot.data!.data() as Map<String, dynamic>?;
               previousVote = voteData?['vote'] as String?;
@@ -691,7 +724,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   }) async {
     // Check if user is logged in
     final user = FirebaseAuth.instance.currentUser;
-    
+
     if (user == null) {
       // Show a more prominent dialog instead of a Snackbar
       showDialog(
@@ -732,7 +765,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
+
                   // Title and message
                   const Text(
                     'Connexion requise',
@@ -752,7 +785,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 25),
-                  
+
                   // Buttons
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -777,7 +810,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                         ),
                       ),
                       const SizedBox(width: 15),
-                      
+
                       // Login button
                       Expanded(
                         child: SizedBox(
@@ -785,7 +818,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
                           child: ElevatedButton(
                             onPressed: () {
                               Navigator.of(context).pop();
-                              
+
                               // Navigate to login page
                               Navigator.of(context).push(
                                 MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -889,7 +922,7 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
       final deletePromotion = await FirebaseFirestore.instance.runTransaction((transaction) async {
         final doc = await transaction.get(promotionRef);
         if (!doc.exists) return false;
-        
+
         final data = doc.data() as Map<String, dynamic>;
         return (data['dislike'] ?? 0) >= 2;
       });
@@ -901,14 +934,14 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
             .doc(promotionId)
             .collection('votes')
             .get();
-            
+
         for (var doc in votesSnapshot.docs) {
           await doc.reference.delete();
         }
-        
+
         // Then delete the promotion
         await promotionRef.delete();
-        
+
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Promotion enlevée car mauvais feedback')),

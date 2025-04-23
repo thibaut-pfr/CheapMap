@@ -6,11 +6,28 @@ import 'home_page.dart';
 import 'map.dart';
 import 'login_page.dart';
 import 'meilleurs_plans_page.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'notifications_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await dotenv.load();
+
+  FirebaseMessaging messaging = FirebaseMessaging.instance;
+  await messaging.requestPermission();
+
+  // 🔥 Enregistrement du token FCM
+  final user = FirebaseAuth.instance.currentUser;
+  final token = await messaging.getToken();
+  if (user != null && token != null) {
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .set({'fcmToken': token}, SetOptions(merge: true));
+  }
+
   runApp(const MyApp());
 }
 
@@ -49,6 +66,7 @@ class _MainNavigationState extends State<MainNavigation> {
   void initState() {
     super.initState();
     _initPages();
+    monitorPromotions(); // Appel de la fonction pour surveiller les promotions
   }
 
   void _initPages() {
@@ -64,10 +82,10 @@ class _MainNavigationState extends State<MainNavigation> {
           });
         },
       ),
-      
+
       // Map Page with selected bar name support
       CustomMap(initialBarName: _selectedBarName),
-      
+
       // Meilleurs Plans Page with navigation callback
       MeilleursPlansPage(
         onNavigateToMap: (barName) {
@@ -77,10 +95,43 @@ class _MainNavigationState extends State<MainNavigation> {
           });
         },
       ),
-      
+
       // Login/Account Page
       LoginPage(),
     ];
+  }
+
+  // Fonction qui surveille les promotions ajoutées
+  void monitorPromotions() {
+    FirebaseFirestore.instance.collection('promotions').snapshots().listen((snapshot) async {
+      for (var change in snapshot.docChanges) {
+        if (change.type == DocumentChangeType.added) {
+          final promotion = change.doc.data();
+          final barId = promotion?['barId'];
+
+          // Récupérer les utilisateurs qui suivent ce bar
+          final followsSnapshot = await FirebaseFirestore.instance
+              .collection('follows')
+              .where(barId, isEqualTo: true)
+              .get();
+
+          final tokens = followsSnapshot.docs
+              .map((doc) => doc.data()['fcmToken'] as String?)
+              .where((token) => token != null)
+              .cast<String>()
+              .toList();
+
+          // Envoyer une notification si des tokens sont trouvés
+          if (tokens.isNotEmpty) {
+            await sendNotification(
+              'Nouvelle promotion !',
+              'Une nouvelle promotion est disponible pour ${promotion?['barName']}.',
+              tokens,
+            );
+          }
+        }
+      }
+    });
   }
 
   // When page changes, clear the selected bar if going to map normally
@@ -104,7 +155,7 @@ class _MainNavigationState extends State<MainNavigation> {
     if (_selectedBarName != null && _currentIndex == 1) {
       _pages[1] = CustomMap(initialBarName: _selectedBarName);
     }
-    
+
     return Scaffold(
       body: _pages[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
