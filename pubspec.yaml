@@ -24,6 +24,9 @@ dependencies:
   #latlong2 : ^0.9.1
   mapbox_maps_flutter: ^2.0.0
   cupertino_icons: ^1.0.8
+  url_launcher: ^6.0.9
+
+
 
 dev_dependencies:
   flutter_test:
@@ -60,5 +63,11 @@ flutter:
     - assets/image/restaurant.png
     - assets/image/resto2.png
     - assets/image/beer2.png
+    - assets/image/delhaize.jpg
+    - assets/image/high_five.jpg
+    - assets/image/moustache.jpg
+    - assets/image/rabelais.jpg
+    - assets/image/shop.png
+    - assets/image/spar.jpg
 
 

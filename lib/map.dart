@@ -37,12 +37,17 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
   MyPointAnnotationClickListener(this.context);
 
   final Map<String, String> markerDescriptions = {
-    "Dude": "Bar étudiant populaire avec une grande variété de boissons et une ambiance animée. Ouvert jusqu'à 2h du matin les week-ends.",
-    "Good News": "Café-bar détendu avec une bonne sélection de bières et une atmosphère agréable. Propose également des options de restauration.",
-    "Beer Bar": "Bar spécialisé dans les bières artisanales avec plus de 50 bières belges. Idéal pour les amateurs de bière.",
-    "Brasse Temps": "Une petite brasserie où ils fabriquent leur propre bière. Ambiance conviviale et chaleureuse, parfaite pour passer du temps entre amis.",
-    "Ginette": "Un bar à cocktails branché proposant des créations originales. C'est un endroit idéal pour une soirée festive ou une occasion spéciale.",
-    "Delices": "Délices est un restaurant cosy à Louvain-la-Neuve, offrant une variété de plats délicieux faits maison.",
+    "Dude": "Popular student bar with a variety of drinks and a lively atmosphere. Open until 2am on weekends.",
+    "Good News": "Relaxed café-bar with a good selection of beers and a laid-back environment. Offers food options too.",
+    "Beer Bar": "Specialty craft beer bar with over 50 Belgian beers. Great for beer enthusiasts.",
+    "Brasse Temps": "A small brewery where they make their own beer. It has a friendly, cozy feel, great for hanging out with friends.",
+    "Ginette": "A cool cocktail bar where they make creative drinks. It's a nice spot for a fun night out or a special occasion.",
+    "Delices" : "Délices is a cozy restaurant in Louvain-la-Neuve, offering a variety of delicious homemade dishes",
+    "High Five": "Lively café, known for its variety of coffee styles and on-site artisanal roasting.",
+    "Rabelais": "Restaurant with non-stop service and bar, featuring a well-located and pleasant terrace.",
+    "Chez Moustache": "Small local fry shop known for its affordable prices and friendly atmosphere.",
+    "Delhaize": "Central supermarket in Louvain-la-Neuve, convenient for daily grocery shopping.",
+    "Spar": "Neighborhood convenience store open every day, perfect for last-minute purchases.",
   };
 
   final Map<String, List<String>> markerImages = {
@@ -52,6 +57,11 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Brasse Temps": ["assets/image/brasse_temps.jpg", "assets/image/brasse_temps_bieres.jpg"],
     "Ginette": ["assets/image/ginette.jpg"],
     "Delices" : ["assets/image/delices.jpg", "assets/image/delices2.jpg"],
+    "High Five": ["assets/image/high_five.jpg"],
+    "Rabelais": ["assets/image/rabelais.jpg"],
+    "Chez Moustache": ["assets/image/moustache.jpg"],
+    "Delhaize": ["assets/image/delhaize.jpg"],
+    "Spar": ["assets/image/spar.jpg"],
   };
 
   final Map<String, String> shopIds = {
@@ -61,7 +71,13 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
     "Brasse Temps": "brasstemps_id",
     "Ginette": "ginette_id",
     "Delices": "delices_id",
+    "High Five": "highfive_id",
+    "Rabelais": "rabelais_id",
+    "Chez Moustache": "moustache_id",
+    "Delhaize": "delhaize_id",
+    "Spar": "spar_id",
   };
+
 
   @override
   bool onPointAnnotationClick(PointAnnotation annotation) {
@@ -912,10 +928,10 @@ class MyPointAnnotationClickListener implements OnPointAnnotationClickListener {
 
 class _CustomMapState extends State<CustomMap> {
   static final String mapboxAccessToken = dotenv.get("MAPBOX_ACCESS_TOKEN");
-  
+
   // Add this static variable to track already focused bars
   static Set<String> _focusedBars = {};
-  
+
   MapboxMap? mapboxMap;
   PointAnnotationManager? pointAnnotationManager;
   List<MarkerInfo> allMarkers = [];
@@ -926,7 +942,7 @@ class _CustomMapState extends State<CustomMap> {
   @override
   void initState() {
     super.initState();
-    
+
     // Only set barToFocus if we haven't focused on this bar before
     if (widget.initialBarName != null && !_focusedBars.contains(widget.initialBarName)) {
       barToFocus = widget.initialBarName;
@@ -935,17 +951,17 @@ class _CustomMapState extends State<CustomMap> {
     } else {
       barToFocus = null;
     }
-    
+
     _initializeData();
   }
-  
+
   @override
   void didUpdateWidget(CustomMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     // Only update focus if this is a new initial bar that we haven't focused on before
-    if (widget.initialBarName != oldWidget.initialBarName && 
-        widget.initialBarName != null && 
+    if (widget.initialBarName != oldWidget.initialBarName &&
+        widget.initialBarName != null &&
         !_focusedBars.contains(widget.initialBarName)) {
       barToFocus = widget.initialBarName;
       _focusedBars.add(widget.initialBarName!);
@@ -961,6 +977,12 @@ class _CustomMapState extends State<CustomMap> {
       MarkerInfo(4.6165067, 50.6685565, "Brasse Temps", "bar"),
       MarkerInfo(4.6150753, 50.6696391, "Ginette", "bar"),
       MarkerInfo(4.6148396, 50.6693556, "Delices", "restaurant"),
+      MarkerInfo(4.6168677858272105,50.668429030299514, "High Five", "bar"),
+      MarkerInfo(4.613277494764232,50.668917405579826, "Rabelais", "restaurant"),
+      MarkerInfo(4.6172612542988425,50.668350671548744, "Chez Moustache", "restaurant"),
+      MarkerInfo( 4.617533893917409,50.67155710796938, "Delhaize", "shop"),
+      MarkerInfo( 4.612483261338634,50.66970004649759, "Spar", "shop"),
+
     ];
 
     availableCategories = allMarkers.map((m) => m.type).toSet().toList();
@@ -972,7 +994,7 @@ class _CustomMapState extends State<CustomMap> {
       _focusOnBarIfReady();
     }
   }
-  
+
   // New method to focus on a bar by name
   void _focusOnBarIfReady() {
     if (mapboxMap != null && barToFocus != null) {
@@ -981,7 +1003,7 @@ class _CustomMapState extends State<CustomMap> {
         (marker) => marker.name == barToFocus,
         orElse: () => allMarkers.first,
       );
-      
+
       // Center the map on that marker
       mapboxMap!.setCamera(
         CameraOptions(
@@ -991,24 +1013,24 @@ class _CustomMapState extends State<CustomMap> {
           pitch: 45,
         ),
       );
-      
+
       // Add a small delay before showing the popup to ensure the map is ready
       Future.delayed(const Duration(milliseconds: 300), () {
         _showBarInfoDialog(marker.name);
       });
-      
+
       // Clear the focus so it only happens once
       barToFocus = null;
     }
   }
-  
+
   // New method to show the bar info dialog
   void _showBarInfoDialog(String barName) {
     final listener = MyPointAnnotationClickListener(context);
     final description = listener.markerDescriptions[barName] ?? "Pas d'information disponible.";
     final imageList = listener.markerImages[barName];
     final shopId = listener.shopIds[barName] ?? "unknown_id";
-    
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -1106,9 +1128,9 @@ class _CustomMapState extends State<CustomMap> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 8),
-                  
+
                   // Bouton Directions
                   SizedBox(
                     width: double.infinity, // Assure que le bouton prend toute la largeur
@@ -1117,19 +1139,19 @@ class _CustomMapState extends State<CustomMap> {
                       label: const Text("Directions"),
                       onPressed: () async {
                         Navigator.of(context).pop();
-                        
+
                         // Find marker with matching name to get coordinates
                         final marker = allMarkers.firstWhere(
                           (marker) => marker.name == barName,
                           orElse: () => const MarkerInfo(4.6118, 50.6666, "Default", "default"),
                         );
-                        
+
                         final double lat = marker.latitude;
                         final double long = marker.longitude;
-                        
+
                         // Create Google Maps URL with walking directions
                         final String googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=$lat,$long&travelmode=walking';
-                        
+
                         try {
                           if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
                             await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
@@ -1158,9 +1180,9 @@ class _CustomMapState extends State<CustomMap> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 8),
-                  
+
                   // Bouton Promos
                   SizedBox(
                     width: double.infinity, // Assure que le bouton prend toute la largeur
@@ -1181,7 +1203,7 @@ class _CustomMapState extends State<CustomMap> {
                       ),
                     ),
                   ),
-                  
+
                   // Bouton Créer une promo (conditionnel)
                   StreamBuilder<User?>(
                     stream: FirebaseAuth.instance.authStateChanges(),
@@ -1324,11 +1346,11 @@ class _CustomMapState extends State<CustomMap> {
     }
 
     _filterMarkers();
-    
+
     // Check if we need to focus on a specific bar
     _focusOnBarIfReady();
   }
-  
+
   // Add a method to reset the focused bars (call this when you want to enable refocusing)
   static void resetFocusedBars() {
     _focusedBars.clear();
@@ -1344,27 +1366,33 @@ class _CustomMapState extends State<CustomMap> {
     _addMarkers(filteredMarkers);
   }
 
-  // Replace the existing _addMarkers method with this updated version:
   Future<void> _addMarkers(List<MarkerInfo> markers) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser != null){
       logger.d('Currently logged in as : ${currentUser.email}');
     }
+
+    // Chargement des images
     final ByteData bytesBar = await rootBundle.load('assets/image/beer2.png');
     final ByteData bytesRestaurant = await rootBundle.load('assets/image/resto2.png');
+    final ByteData bytesShop = await rootBundle.load('assets/image/shop.png');
 
     final Uint8List imageBar = bytesBar.buffer.asUint8List();
     final Uint8List imageRestaurant = bytesRestaurant.buffer.asUint8List();
+    final Uint8List imageShop = bytesShop.buffer.asUint8List();
 
     for (final marker in markers) {
       Uint8List icon = imageBar;
       double iconSize = 0.2;
-      
-      if (marker.type == "restaurant"){
-          icon = imageRestaurant;
-          iconSize = 0.35;
+
+      if (marker.type == "restaurant") {
+        icon = imageRestaurant;
+        iconSize = 0.35;
+      } else if (marker.type == "shop") {
+        icon = imageShop;
+        iconSize = 0.25;
       }
-      
+
       await pointAnnotationManager?.create(PointAnnotationOptions(
         geometry: Point(coordinates: Position(marker.longitude, marker.latitude)),
         textField: marker.name,
