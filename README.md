@@ -66,3 +66,7 @@ L’utilisateur peut :
 
 Ce projet est sous licence **MIT**.  
 Voir le fichier [`LICENSE`](LICENSE) pour plus de détails.
+
+## 🤖 APK 
+
+Cliquer [ici](https://fdroid.info.ucl.ac.be/repos/cIitovpSpLBKCMtU2qjjdnwKJzHLE2P5/repo/?fingerprint=00CD7BFCFFC44B89D1BA254AD0FF20668B05735AAB6CF320A6C905BBFFFB2BDD) pour avoir l'APK sur fdroid 
